@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#faf9f6">
+  <title>Travel log | James Hong</title>
+  <link rel="icon" href="../../img/favicon.svg" type="image/svg+xml">
+  <link rel="alternate icon" href="../../img/favicon.ico">
+  
+  <script>
+	const galleryRoot = new URL('../../', location.href);
+	const galleryWorkerReady = prepareGalleryWorker();
+
+	async function prepareGalleryWorker() {
+		if (!navigator.serviceWorker || !window.isSecureContext) return false;
+
+		const workerUrl = new URL(
+			'gallery-sw.js?version=6bf652d0e7529990171a5d87f0f6dab463f463b3218028b27bd45b25212fe7be',
+			galleryRoot,
+		).href;
+		return new Promise(resolve => {
+			const finish = available => {
+				clearTimeout(timeout);
+				window.navigator.serviceWorker.removeEventListener('controllerchange', check);
+				resolve(available);
+			};
+			const check = () => {
+				if (navigator.serviceWorker.controller?.scriptURL === workerUrl) finish(true);
+			};
+			const timeout = setTimeout(() => finish(false), 3000);
+			navigator.serviceWorker.addEventListener('controllerchange', check);
+			Promise.resolve().then(() => navigator.serviceWorker.register(workerUrl))
+				.then(() => navigator.serviceWorker.ready).then(check, () => finish(false));
+			check();
+		});
+	}
+</script>
+<link rel="stylesheet" href="../../assets/css/lightgallery-bundle.css" />
+
+<link rel="stylesheet" href="../../data/_inset.css" />
+<style>
+	img.lg-image {
+		filter: invert(1) !important;
+		--photo-crop: var(--gallery-inset, 113px 277px 157px 71px);
+		object-view-box: inset(var(--gallery-inset, 113px 277px 157px 71px));
+	}
+	.lg-thumb-item img {
+		filter: invert(1) !important;
+		--photo-crop: var(--thumbnail-inset, 17px 43px 29px 11px);
+		object-view-box: inset(var(--thumbnail-inset, 17px 43px 29px 11px));
+	}
+	.album-card img {
+		filter: invert(1) !important;
+		--photo-crop: var(--cover-inset, 37px 251px 83px 31px);
+		object-view-box: inset(var(--cover-inset, 37px 251px 83px 31px));
+	}
+	@supports not (object-view-box: inset(1px)) {
+		img.lg-image:not([data-crop-ready]),
+		.lg-thumb-item img:not([data-crop-ready]),
+		.album-card img:not([data-crop-ready]) {
+			visibility: hidden;
+		}
+	}
+	.photo-crop-frame {
+		display: inline-block;
+		position: relative;
+		overflow: hidden;
+		vertical-align: middle;
+		flex-shrink: 0;
+	}
+	.photo-crop-frame > img {
+		position: absolute !important;
+		max-width: none !important;
+		max-height: none !important;
+		margin: 0 !important;
+		object-fit: fill !important;
+		object-view-box: none !important;
+	}
+</style>
+
+  <link rel="stylesheet" href="../../assets/css/site.css?version=a1b82c408495a4de857b9923fdd40d32">
+  <script src="vendor/d3-array.min.js"></script>
+  <script src="vendor/d3-geo.min.js"></script>
+  <script src="vendor/topojson-client.min.js"></script>
+</head>
+<body class="travel">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="plane" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M21.9 2.1c-1.2-1.2-3.2.1-4.3 1.2l-4.4 4.5L3 5.3.9 7.4l8.6 4.2-4.2 5-3.6-.4-1.4 1.5 4 2.1 2.1 4 1.5-1.5-.4-3.6 5-4.2 4.2 8.6 2.1-2.1-2.5-10.2 4.5-4.4c1.1-1.1 2.3-3.1 1.1-4.3Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.7" ry="9.5"/><path d="M3 12h18M5 6.5q7 3.5 14 0M5 17.5q7-3.5 14 0"/></symbol>
+    <symbol id="map" viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15m8-12v15"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 9a8.6 8.6 0 1 1 0 6M4 3v6h6"/></symbol>
+  </svg>
+  
+  <a class="skip-link" href="#main">Skip to content</a>
+  
+  <header class="site-header">
+	<div class="page-shell nav-layout">
+		
+		<h1 class="log-title"><a href="../../" aria-label="Travel log, home">Travel log</a></h1>
+		<a class="home-link" href="../../">Home</a>
+		
+	</div>
+</header>
+
+  <main id="main">
+    <section id="journal" aria-label="Trips" tabindex="-1">
+      <button id="clear-place" hidden><span></span><span aria-hidden="true">×</span></button>
+      <p class="gallery-status" role="status" aria-live="polite"></p>
+      <div id="results">
+        <button id="order" aria-label="Sort oldest first" title="Sort oldest first"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+        <div id="timeline"></div>
+        <noscript>Enable JavaScript to view the travel log.</noscript>
+      </div>
+    </section>
+    <section id="atlas" aria-label="Travel map">
+      <canvas id="surface" tabindex="0" aria-label="Travel map. Ground transportation is shown with dashed lines. Pan with arrow keys, zoom with plus or minus, reset with Home."></canvas>
+      <div id="tools">
+        <div class="map-actions">
+          <div class="switch" role="group" aria-label="Map projection">
+            <button id="flat" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#map"/></svg> Map</button>
+            <button id="round" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#globe"/></svg> Globe</button>
+          </div>
+          <button id="deselect" aria-keyshortcuts="Escape" hidden>
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            Deselect
+          </button>
+        </div>
+        <div class="zoom" role="group" aria-label="Map controls">
+          <button id="plus" aria-label="Zoom in">+</button>
+          <button id="minus" aria-label="Zoom out">−</button>
+          <button id="reset-map" aria-label="Reset map"><svg class="icon" aria-hidden="true"><use href="#reset"/></svg></button>
+        </div>
+        <small class="credit"><a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> · <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a></small>
+        <div id="map-tip" hidden></div>
+      </div>
+      <p id="map-error" role="status" hidden>Map data could not be loaded.</p>
+    </section>
+  </main>
+  <template id="entry">
+    <button class="trip-row" aria-expanded="false">
+      <span class="log-thumb lg-thumb-item"><svg class="icon" aria-hidden="true"><use href="#map"/></svg></span>
+      <span class="trip-copy"><small></small><strong></strong></span>
+      <svg class="icon" aria-hidden="true"><use href="#chevron"/></svg>
+    </button>
+  </template>
+  <template id="gallery-label">
+    <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="3"/>
+      <circle cx="9" cy="9.5" r="1.5"/>
+      <path d="m4 17 4-3 3 2 5-6 5 6"/>
+    </svg>
+    <span>View gallery</span>
+  </template>
+  <script type="application/json" id="travel-data">{"airports": {"AES": [6.119699954986572, 62.5625], "AKL": [174.792007446, -37.008098602299995], "AMS": [4.76389, 52.308601], "ANC": [-149.99600219726562, 61.174400329589844], "ARN": [17.918600082397, 59.651901245117], "ATH": [23.9444999695, 37.9364013672], "ATL": [-84.428101, 33.6367], "AVL": [-82.54180145263672, 35.43619918823242], "BCN": [2.07846, 41.2971], "BOO": [14.365300178527832, 67.26920318603516], "BRU": [4.48443984985, 50.901401519800004], "BUD": [19.261093, 47.42976], "CDG": [2.55, 49.012798], "CNS": [145.755004883, -16.885799408], "CTS": [141.69200134277344, 42.77519989013672], "CUZ": [-71.9387969971, -13.535699844400002], "DYG": [110.443001, 29.1028], "FCO": [12.2388889, 41.8002778], "FRA": [8.570556, 50.033333], "GOA": [8.8375, 44.4133], "GVA": [6.108950138092041, 46.23809814453125], "HKG": [113.915001, 22.308901], "HNL": [-157.924228, 21.32062], "IAD": [-77.45580292, 38.94449997], "ICN": [126.45099639892578, 37.46910095214844], "IST": [28.751944, 41.275278], "JFK": [-73.77890015, 40.63980103], "JTR": [25.479299545288086, 36.399200439453125], "KIX": [135.24400329589844, 34.42729949951172], "KTW": [19.08, 50.4743], "KWL": [110.03900146484375, 25.21809959411621], "LAS": [-115.1520004, 36.08010101], "LAX": [-118.4079971, 33.94250107], "LGW": [-0.190278, 51.148102], "LHR": [-0.461941, 51.4706], "LIM": [-77.114305, -12.0219], "LIS": [-9.13592, 38.7813], "LKN": [13.609399795532, 68.152496337891], "LTN": [-0.36833301186561584, 51.874698638916016], "LUX": [6.2044444, 49.6233333], "MAD": [-3.56264, 40.471926], "MEL": [144.843002, -37.673302], "MMB": [144.164001465, 43.8805999756], "MNL": [121.019997, 14.5086], "MSP": [-93.221802, 44.882], "MUC": [11.7861, 48.353802], "NCE": [7.215869903560001, 43.6584014893], "NGO": [136.80499267578125, 34.8583984375], "NKG": [118.86199951171875, 31.742000579833984], "NRT": [140.386001587, 35.7647018433], "OGG": [-156.429993, 20.8986], "OPO": [-8.68138980865, 41.2481002808], "OSL": [11.0502, 60.121], "PEK": [116.58499908447266, 40.080101013183594], "PKX": [116.41092, 39.509945], "PVG": [121.80500030517578, 31.143400192260742], "SAN": [-117.190002441, 32.7336006165], "SAW": [29.3092002869, 40.898601532], "SCQ": [-8.415140151977539, 42.89630126953125], "SEA": [-122.308998, 47.449001], "SFO": [-122.375, 37.61899948120117], "SHA": [121.33599853515625, 31.197900772094727], "SIN": [103.994003, 1.35019], "SJC": [-121.929001, 37.362598], "SKG": [22.97089958190918, 40.51969909667969], "SVQ": [-5.8931097984313965, 37.417999267578125], "SYD": [151.177001953125, -33.94609832763672], "TLV": [34.88669967651367, 32.01139831542969], "TPE": [121.233002, 25.0777], "TXL": [13.2877, 52.5597], "UKB": [135.2239990234375, 34.6328010559082], "VIE": [16.569700241089, 48.110298156738], "WMI": [20.6518, 52.451099], "WUX": [120.429000854, 31.494400024399997], "YUL": [-73.7407989502, 45.4706001282], "YVR": [-123.183998108, 49.193901062], "YYC": [-114.019996643, 51.113899231], "ZQN": [168.738998413, -45.0210990906], "ZRH": [8.54917, 47.464699]}, "center": [-122.4194, 37.7749], "muted": {"flights": [[[-156.429993, 20.8986], [-121.929001, 37.362598]], [[-149.99600219726562, 61.174400329589844], [-121.929001, 37.362598]], [[-123.183998108, 49.193901062], [-122.375, 37.61899948120117]], [[-122.5979996, 45.58869934], [-122.375, 37.61899948120117]], [[-122.5979996, 45.58869934], [-121.929001, 37.362598]], [[-122.375, 37.61899948120117], [-122.308998, 47.449001]], [[-122.375, 37.61899948120117], [-118.4079971, 33.94250107]], [[-122.375, 37.61899948120117], [-115.1520004, 36.08010101]], [[-122.375, 37.61899948120117], [-97.038002, 32.896801]], [[-122.375, 37.61899948120117], [-81.30899810791016, 28.429399490356445]], [[-122.375, 37.61899948120117], [-77.45580292, 38.94449997]], [[-122.375, 37.61899948120117], [-75.24109649658203, 39.87189865112305]], [[-122.375, 37.61899948120117], [-73.77890015, 40.63980103]], [[-122.375, 37.61899948120117], [-71.00520325, 42.36429977]], [[-122.375, 37.61899948120117], [116.58499908447266, 40.080101013183594]], [[-122.375, 37.61899948120117], [126.45099639892578, 37.46910095214844]], [[-122.308998, 47.449001], [-122.221001, 37.721298]], [[-122.308998, 47.449001], [140.386001587, 35.7647018433]], [[-121.929001, 37.362598], [-118.4079971, 33.94250107]], [[-121.929001, 37.362598], [-115.1520004, 36.08010101]], [[-121.929001, 37.362598], [-111.97799682617188, 40.78839874267578]], [[-121.929001, 37.362598], [-87.752403, 41.785999]], [[-121.929001, 37.362598], [-84.428101, 33.6367]], [[-121.929001, 37.362598], [-73.77890015, 40.63980103]], [[-121.929001, 37.362598], [116.58499908447266, 40.080101013183594]], [[-97.038002, 32.896801], [-89.97669982910156, 35.04240036010742]], [[-87.752403, 41.785999], [-74.168701171875, 40.692501068115234]], [[-85.736, 38.1744], [-84.428101, 33.6367]], [[-77.45580292, 38.94449997], [-72.68319702149999, 41.9388999939]], [[116.58499908447266, 40.080101013183594], [140.386001587, 35.7647018433]]], "ground_transportation": [[[-156.545, 20.88], [-156.33, 20.8]], [[-149.9003, 61.2181], [-123.1193, 49.2497]], [[-124.0, 41.3], [-122.11, 42.94]], [[-124.0, 41.3], [-121.895, 37.3394]], [[-123.7989, 39.3075], [-123.69, 38.91]], [[-123.7989, 39.3075], [-121.895, 37.3394]], [[-122.3123, 41.3102], [-122.11, 42.94]], [[-122.1697, 37.4275], [-120.14, 39.17]], [[-122.1697, 37.4275], [-120.03, 39.09]], [[-122.1697, 37.4275], [-119.59, 37.75]], [[-121.895, 37.3394], [-121.8947, 36.6002]], [[-121.895, 37.3394], [-119.86, 35.19]], [[-121.895, 37.3394], [-118.1892, 33.767]], [[-111.8911, 40.7608], [-110.5, 44.6]], [[-75.1636, 39.9524], [-74.659, 40.3487]], [[-74.659, 40.3487], [-72.9282, 41.3081]], [[-72.9282, 41.3081], [-71.0598, 42.3584]]], "points": [[-156.545, 20.88], [-156.429993, 20.8986], [-156.33, 20.8], [-149.99600219726562, 61.174400329589844], [-149.9003, 61.2181], [-124.0, 41.3], [-123.7989, 39.3075], [-123.69, 38.91], [-123.183998108, 49.193901062], [-123.1193, 49.2497], [-122.6762, 45.5234], [-122.5979996, 45.58869934], [-122.375, 37.61899948120117], [-122.3321, 47.6062], [-122.3123, 41.3102], [-122.308998, 47.449001], [-122.221001, 37.721298], [-122.1697, 37.4275], [-122.11, 42.94], [-121.929001, 37.362598], [-121.895, 37.3394], [-121.8947, 36.6002], [-120.14, 39.17], [-120.03, 39.09], [-119.86, 35.19], [-119.59, 37.75], [-118.4079971, 33.94250107], [-118.2437, 34.0522], [-118.1892, 33.767], [-115.1520004, 36.08010101], [-115.1372, 36.175], [-111.97799682617188, 40.78839874267578], [-111.8911, 40.7608], [-110.5, 44.6], [-97.038002, 32.896801], [-90.049, 35.1495], [-89.97669982910156, 35.04240036010742], [-87.752403, 41.785999], [-85.7594, 38.2542], [-85.736, 38.1744], [-84.428101, 33.6367], [-81.3792, 28.5383], [-81.30899810791016, 28.429399490356445], [-77.45580292, 38.94449997], [-75.24109649658203, 39.87189865112305], [-75.1636, 39.9524], [-74.659, 40.3487], [-74.168701171875, 40.692501068115234], [-74.006, 40.7143], [-73.77890015, 40.63980103], [-72.9282, 41.3081], [-72.68319702149999, 41.9388999939], [-72.5185, 42.3672], [-71.0598, 42.3584], [-71.00520325, 42.36429977], [116.3972, 39.9075], [116.58499908447266, 40.080101013183594], [126.45099639892578, 37.46910095214844], [126.9784, 37.566], [140.386001587, 35.7647018433]]}, "trips": [{"album": "26-11", "center": [110.47915, 29.0897], "flights": [["SFO", "ICN"], ["ICN", "PEK"], ["NKG", "DYG"], ["KWL", "PVG"], ["PVG", "KIX"], ["NGO", "ICN"], ["ICN", "SFO"]], "ground_transportation": [["Beijing", "Nanjing"], ["Zhangjiajie", "Tianzi Mountain"], ["Tianzi Mountain", "Yangjiajie"], ["Yangjiajie", "Yuanjiajie"], ["Yuanjiajie", "Tianmen Mountain"], ["Tianmen Mountain", "Furongzhen"], ["Furongzhen", "Fenghuang"], ["Fenghuang", "Guilin"], ["Guilin", "Yangshuo"], ["Yangshuo", "Ruyi Peak"], ["Ruyi Peak", "Xianggong Mountain"], ["Xianggong Mountain", "Xingping"], ["Xingping", "KWL"], ["KIX", "Kyoto"], ["Kyoto", "NGO"]], "month": 11, "places": [{"country": "CN", "name": "Beijing", "point": [116.3972, 39.9075]}, {"country": "CN", "name": "Nanjing", "point": [118.7778, 32.0617]}, {"country": "CN", "name": "Zhangjiajie", "point": [110.4783, 29.1294]}, {"country": "CN", "name": "Tianzi Mountain", "point": [110.47, 29.38]}, {"country": "CN", "name": "Yangjiajie", "point": [110.41, 29.36]}, {"country": "CN", "name": "Yuanjiajie", "point": [110.437, 29.345]}, {"country": "CN", "name": "Tianmen Mountain", "point": [110.48, 29.05]}, {"country": "CN", "name": "Furongzhen", "point": [109.9433, 28.7411]}, {"country": "CN", "name": "Fenghuang", "point": [109.5996, 27.9356]}, {"country": "CN", "name": "Guilin", "point": [110.2964, 25.2802]}, {"country": "CN", "name": "Yangshuo", "point": [110.4897, 24.7808]}, {"country": "CN", "name": "Ruyi Peak", "point": [110.46, 24.73]}, {"country": "CN", "name": "Xianggong Mountain", "point": [110.48, 24.93]}, {"country": "CN", "name": "Xingping", "point": [110.53, 24.92]}, {"country": "CN", "name": "Shanghai", "point": [121.4581, 31.2222]}, {"country": "JP", "name": "Kyoto", "point": [135.7538, 35.0211]}], "thumbnails": ["t.0a5b80638a38af875d028f12614a0bf0.webp?inset=aa", "t.b710e035b499ae1068fd792b4871d987.webp?inset=c1", "t.e8452c65c6b960e58fe316e12ad2c7ec.webp?inset=e4", "t.a7f03e2955b6029f0f9148dc88005c49.webp?inset=cb"], "title": "Beijing, East China, Hunan, Guangxi \u0026 Japan", "year": 2026}, {"album": "26-10", "center": [-156.33, 20.8], "flights": [["SJC", "OGG"], ["OGG", "SFO"]], "ground_transportation": [["Maui", "Haleakal\u0101"], ["Haleakal\u0101", "K\u0101\u02bbanapali Beach"]], "month": 10, "places": [{"country": "US", "name": "Maui", "point": [-156.33, 20.8]}, {"country": "US", "name": "Haleakal\u0101", "point": [-156.25, 20.71]}, {"country": "US", "name": "K\u0101\u02bbanapali Beach", "point": [-156.7, 20.92]}], "thumbnails": ["t.0ff3a876bb5c8d5a025d21962be7efe0.webp?inset=b2", "t.9f5fa0b3fe9072c2d0902e63d35eeab4.webp?inset=8f", "t.4e069bc5c3633e3d8a2c3690110c6a83.webp?inset=7d", "t.ad3584edb1a446e2022a21deead20c65.webp?inset=5f"], "title": "Maui", "year": 2026}, {"album": "26-09", "center": [-82.554, 35.6009], "flights": [["SJC", "ATL"], ["ATL", "AVL"], ["AVL", "MSP"], ["MSP", "SJC"]], "ground_transportation": [], "month": 9, "places": [{"country": "US", "name": "Asheville", "point": [-82.554, 35.6009]}], "thumbnails": ["t.48f53bc40596f9852bd767ea78296e6a.webp?inset=a5", "t.dcd6b23dad20f866ee0b789dad63e14d.webp?inset=f0", "t.f5bc4928d27270b75ce7281d3a3a30af.webp?inset=c1", "t.a1824ee77cbba7c58abf88b2c5e15c14.webp?inset=37"], "year": 2026}, {"album": "26-04", "center": [139.45, 36.316], "flights": [["SJC", "NRT"], ["NRT", "SJC"]], "ground_transportation": [["Oarai", "Oarai Isosaki Shrine"], ["Oarai Isosaki Shrine", "Hitachinaka"], ["Hitachinaka", "Hitachi Seaside Park"], ["Hitachi Seaside Park", "Ashikaga"], ["Ashikaga", "Ashikaga Flower Park"], ["Ashikaga Flower Park", "Toyama"], ["Toyama", "Kanazawa"], ["Kanazawa", "Nagano"], ["Nagano", "Jigokudani Monkey Park"], ["Jigokudani Monkey Park", "Matsumoto"], ["Matsumoto", "Tokyo"], ["Tokyo", "Fujiyoshida"], ["Fujiyoshida", "Fuji Motosuko Resort"], ["Fuji Motosuko Resort", "Yokohama"], ["NRT", "Oarai"], ["Yokohama", "Tokyo"]], "month": 4, "places": [{"country": "JP", "name": "Oarai", "point": [140.5839, 36.3141]}, {"country": "JP", "name": "Oarai Isosaki Shrine", "point": [140.587, 36.316]}, {"country": "JP", "name": "Hitachinaka", "point": [140.5348, 36.3966]}, {"country": "JP", "name": "Hitachi Seaside Park", "point": [140.6, 36.4]}, {"country": "JP", "name": "Ashikaga", "point": [139.45, 36.3333]}, {"country": "JP", "name": "Ashikaga Flower Park", "point": [139.52, 36.31]}, {"country": "JP", "name": "Toyama", "point": [137.2167, 36.7]}, {"country": "JP", "name": "Kanazawa", "point": [136.6167, 36.6]}, {"country": "JP", "name": "Nagano", "point": [138.1833, 36.65]}, {"country": "JP", "name": "Jigokudani Monkey Park", "point": [138.463, 36.733]}, {"country": "JP", "name": "Matsumoto", "point": [137.9667, 36.2333]}, {"country": "JP", "name": "Tokyo", "point": [139.6917, 35.6895]}, {"country": "JP", "name": "Fujiyoshida", "point": [138.7959, 35.4403]}, {"country": "JP", "name": "Fuji Motosuko Resort", "point": [138.6, 35.442]}, {"country": "JP", "name": "Yokohama", "point": [139.65, 35.4333]}], "thumbnails": ["t.505ec7bcd39e98af8f02749d48426913.webp?inset=9d", "t.69300d894bdadf9313df28579a6b90da.webp?inset=b9", "t.71f3b0bf3db6a04a7c9cb2c0a48726af.webp?inset=98", "t.4bab410dc625bf509970e6216e67c940.webp?inset=9a"], "year": 2026}, {"album": "26-02", "center": [0.4194000000000001, 48.375550000000004], "flights": [["SFO", "CDG"], ["CDG", "SAW"], ["IST", "CDG"], ["CDG", "SFO"]], "ground_transportation": [["Paris", "Rennes"], ["Rennes", "Mont-Saint-Michel"], ["Mont-Saint-Michel", "Paris"]], "month": 2, "places": [{"country": "FR", "name": "Paris", "point": [2.3488, 48.8534]}, {"country": "FR", "name": "Rennes", "point": [-1.6743, 48.1111]}, {"country": "FR", "name": "Mont-Saint-Michel", "point": [-1.51, 48.64]}, {"country": "TR", "name": "Istanbul", "point": [28.9497, 41.0138]}], "thumbnails": ["t.0fdfdc11c01965654b3e43835ac0d3c4.webp?inset=9c", "t.f4a531e15c189b06c4e92ab5aa2e637b.webp?inset=80", "t.15ee21fe2a17301499173a6a8d072f38.webp?inset=72", "t.2bdb48f2dfe0754b95a298937d3d8b32.webp?inset=47"], "title": "Paris, Normandy \u0026 Istanbul", "year": 2026}, {"album": "25-11", "center": [119.5332, 34.81385], "flights": [["SFO", "ICN"], ["ICN", "WUX"], ["PKX", "ICN"], ["ICN", "SFO"]], "ground_transportation": [["Wuxi", "Nanjing"], ["Nanjing", "Beijing"]], "month": 11, "places": [{"country": "CN", "name": "Wuxi", "point": [120.2886, 31.5689]}, {"country": "CN", "name": "Nanjing", "point": [118.7778, 32.0617]}, {"country": "CN", "name": "Beijing", "point": [116.3972, 39.9075]}, {"country": "KR", "name": "Seoul", "point": [126.9784, 37.566]}], "thumbnails": ["t.807e2f4705b886a8c0147b0d3195dd6f.webp?inset=4e", "t.e973114fcb86f5c66ba9b59d3ff70531.webp?inset=c2", "t.15d560d67bc0bbb5ec4621ecb2cc6bfb.webp?inset=80", "t.b53499497ee1ed4040175f15c0c55ffa.webp?inset=59"], "title": "Nanjing, Beijing \u0026 Seoul", "year": 2025}, {"album": "25-10", "center": [-157.8583, 21.3069], "flights": [["SFO", "HNL"], ["HNL", "SFO"]], "ground_transportation": [["Oahu", "Honolulu"], ["Honolulu", "Waikiki"], ["Waikiki", "Diamond Head State Monument"], ["Diamond Head State Monument", "Ala Moana Beach Park"], ["Ala Moana Beach Park", "Haleiwa"], ["Haleiwa", "Pearl Harbor"], ["Haleiwa", "Waikiki"]], "month": 10, "places": [{"country": "US", "name": "Oahu", "point": [-158.0, 21.48]}, {"country": "US", "name": "Honolulu", "point": [-157.8583, 21.3069]}, {"country": "US", "name": "Waikiki", "point": [-157.83, 21.28]}, {"country": "US", "name": "Diamond Head State Monument", "point": [-157.806, 21.263]}, {"country": "US", "name": "Ala Moana Beach Park", "point": [-157.85, 21.29]}, {"country": "US", "name": "Haleiwa", "point": [-158.1034, 21.5928]}, {"country": "US", "name": "Pearl Harbor", "point": [-157.95, 21.365]}], "thumbnails": ["t.c5fd7f21212a7240a4826f419c8e3081.webp?inset=18", "t.d423bbffc1457a0a071a797e265fb353.webp?inset=36", "t.ca1a084dc10af76fdb8a53f636111fb6.webp?inset=c2", "t.7353c2016ba169eac332067699ccd7e4.webp?inset=57"], "title": "Oahu", "year": 2025}, {"album": "25-09", "center": [-4.445600000000001, 39.2916], "flights": [["SFO", "LIS"], ["LIS", "MAD"], ["SVQ", "SCQ"], ["MAD", "LIS"], ["LIS", "SFO"]], "ground_transportation": [["Madrid", "Toledo"], ["Toledo", "Granada"], ["Granada", "C\u00f3rdoba"], ["C\u00f3rdoba", "Seville"], ["A Coru\u00f1a", "Segovia"], ["SCQ", "A Coru\u00f1a"], ["Segovia", "Madrid"]], "month": 9, "places": [{"country": "ES", "name": "Madrid", "point": [-3.7026, 40.4165]}, {"country": "ES", "name": "Toledo", "point": [-4.0226, 39.8581]}, {"country": "ES", "name": "Granada", "point": [-3.6067, 37.1882]}, {"country": "ES", "name": "C\u00f3rdoba", "point": [-4.7728, 37.8916]}, {"country": "ES", "name": "Seville", "point": [-5.9732, 37.3828]}, {"country": "ES", "name": "A Coru\u00f1a", "point": [-8.396, 43.3713]}, {"country": "ES", "name": "Segovia", "point": [-4.1184, 40.9481]}, {"country": "PT", "name": "Lisbon", "point": [-9.1498, 38.7251]}], "thumbnails": ["t.4711223ed554b28602a5ce479b054a1b.webp?inset=91", "t.bca6bad64c046919241ac5222711a809.webp?inset=66", "t.fb8848d93a54787194955fd228adca88.webp?inset=33", "t.edecf379941928689636a58f19d3e265.webp?inset=7a"], "year": 2025}, {"album": "25-07", "center": [13.10975, 67.88499999999999], "flights": [["SJC", "LAX"], ["LAX", "AMS"], ["AMS", "AES"], ["LKN", "BOO"], ["BOO", "OSL"], ["ARN", "JFK"], ["JFK", "SFO"]], "ground_transportation": [["\u00c5lesund", "Trondheim"], ["Trondheim", "\u00d8rnes"], ["\u00d8rnes", "Bod\u00f8"], ["Bod\u00f8", "Lofoten"], ["Lofoten", "Moskenes"], ["Moskenes", "Reine"], ["Reine", "Reinebringen"], ["Reinebringen", "\u00c5"], ["\u00c5", "Tindstinden Trail"], ["Tindstinden Trail", "Hamn\u00f8y"], ["Hamn\u00f8y", "Leknes"], ["Leknes", "Offers\u00f8ykammen"], ["Oslo", "Stockholm"], ["Stockholm", "Solna"]], "month": 7, "places": [{"country": "NO", "name": "\u00c5lesund", "point": [6.1549, 62.4723]}, {"country": "NO", "name": "Trondheim", "point": [10.3951, 63.4305]}, {"country": "NO", "name": "\u00d8rnes", "point": [13.7058, 66.8688]}, {"country": "NO", "name": "Bod\u00f8", "point": [14.3751, 67.2827]}, {"country": "NO", "name": "Lofoten", "point": [13.7, 68.2]}, {"country": "NO", "name": "Moskenes", "point": [13.05, 67.9]}, {"country": "NO", "name": "Reine", "point": [13.0895, 67.9325]}, {"country": "NO", "name": "Reinebringen", "point": [13.08, 67.92]}, {"country": "NO", "name": "\u00c5", "point": [12.98, 67.88]}, {"country": "NO", "name": "Tindstinden Trail", "point": [13.0, 67.89]}, {"country": "NO", "name": "Hamn\u00f8y", "point": [13.13, 67.95]}, {"country": "NO", "name": "Leknes", "point": [13.6115, 68.1475]}, {"country": "NO", "name": "Offers\u00f8ykammen", "point": [13.502, 68.161]}, {"country": "NO", "name": "Oslo", "point": [10.7461, 59.9127]}, {"country": "SE", "name": "Stockholm", "point": [18.0687, 59.3294]}, {"country": "SE", "name": "Solna", "point": [18.0009, 59.36]}], "thumbnails": ["t.84907c2651db90b7b5f04f675ff25387.webp?inset=8d", "t.2eb7c9588d383255f4d4190c1cadf4b2.webp?inset=38", "t.eadb37a258fc5e68d2d05cff1b76d008.webp?inset=27", "t.b17c6a254dc0c34c4820d1be73e5eafa.webp?inset=5c"], "year": 2025}, {"album": "24-11", "center": [138.5774, 41.44125], "flights": [["SFO", "TPE"], ["TPE", "PEK"], ["PEK", "KIX"], ["UKB", "CTS"], ["CTS", "MMB"], ["CTS", "TPE"], ["TPE", "SFO"]], "ground_transportation": [["Kyoto", "Arashiyama"], ["Arashiyama", "Osaka"], ["Osaka", "Nara"], ["Shiretoko", "Utoro"], ["Utoro", "Kushiro"], ["Kushiro", "Kushiro-shitsugen National Park"], ["Kushiro-shitsugen National Park", "Tsurui"], ["Tsurui", "Sapporo"], ["KIX", "Kyoto"], ["Osaka", "UKB"], ["MMB", "Shiretoko"]], "month": 11, "places": [{"country": "CN", "name": "Beijing", "point": [116.3972, 39.9075]}, {"country": "JP", "name": "Kyoto", "point": [135.7538, 35.0211]}, {"country": "JP", "name": "Arashiyama", "point": [135.672, 35.017]}, {"country": "JP", "name": "Osaka", "point": [135.5011, 34.6938]}, {"country": "JP", "name": "Nara", "point": [135.8048, 34.685]}, {"country": "JP", "name": "Shiretoko", "point": [145.0, 44.07]}, {"country": "JP", "name": "Utoro", "point": [145.0, 44.07]}, {"country": "JP", "name": "Kushiro", "point": [144.3747, 42.975]}, {"country": "JP", "name": "Kushiro-shitsugen National Park", "point": [144.43, 43.15]}, {"country": "JP", "name": "Tsurui", "point": [144.2964, 43.2497]}, {"country": "JP", "name": "Sapporo", "point": [141.35, 43.0667]}, {"country": "TW", "name": "Taipei", "point": [121.5264, 25.0531]}], "thumbnails": ["t.eda66b87b2e99d3ccce38fd61312ae7c.webp?inset=63", "t.880300b60ba06d76f4ded9ebe86db69a.webp?inset=80", "t.094e42aa71d26e87c03cb507a2c393e7.webp?inset=3c", "t.4886369fdf9550e270fbe01a0a9ce913.webp?inset=6b"], "title": "Beijing, Hokkaido \u0026 Taiwan", "year": 2024}, {"album": "24-08", "center": [-111.4615, 36.871], "flights": [["SFO", "LAS"], ["LAS", "SFO"]], "ground_transportation": [["White Pocket", "Lower Antelope Canyon"], ["Lower Antelope Canyon", "Horseshoe Bend"], ["Horseshoe Bend", "Upper Antelope Canyon"], ["LAS", "White Pocket"], ["Upper Antelope Canyon", "LAS"]], "month": 8, "places": [{"country": "US", "name": "White Pocket", "point": [-111.89, 36.85]}, {"country": "US", "name": "Lower Antelope Canyon", "point": [-111.413, 36.902]}, {"country": "US", "name": "Horseshoe Bend", "point": [-111.51, 36.88]}, {"country": "US", "name": "Upper Antelope Canyon", "point": [-111.374, 36.862]}], "thumbnails": ["t.9e48f228f98e943093235cb6dd989d05.webp?inset=8c", "t.2599a4cf35d8525df25244398e625d79.webp?inset=7f", "t.3c16e76d48d53540ff02f83a496913a6.webp?inset=d4", "t.dc5a1d6e18190c8d64d42d90022ac768.webp?inset=05"], "title": "White Pocket, Antelope Canyon \u0026 Horseshoe Bend", "year": 2024}, {"album": "24-06", "center": [170.13, -38.265], "flights": [["SFO", "SYD"], ["SYD", "CNS"], ["CNS", "AKL"], ["AKL", "ZQN"], ["ZQN", "SYD"], ["SYD", "MEL"], ["MEL", "SFO"]], "ground_transportation": [["Cairns", "Kuranda"], ["Kuranda", "Daintree Rainforest"], ["Auckland", "Hamilton"], ["Hamilton", "Waitomo"], ["Waitomo", "Ruakuri Cave"], ["Ruakuri Cave", "Hobbiton"], ["Hobbiton", "Taupo"], ["Taupo", "Rotorua"], ["Rotorua", "Tongariro National Park"], ["Queenstown", "Fiordland National Park"], ["Fiordland National Park", "Milford Sound"], ["Milford Sound", "Aoraki / Mount Cook"], ["Aoraki / Mount Cook", "Lake Pukaki"], ["Lake Pukaki", "Lake Tekapo"], ["Lake Tekapo", "Wanaka"], ["Daintree Rainforest", "Cairns"], ["Tongariro National Park", "Auckland"], ["Wanaka", "Queenstown"]], "month": 6, "places": [{"country": "AU", "name": "Cairns", "point": [145.7661, -16.9237]}, {"country": "AU", "name": "Kuranda", "point": [145.6382, -16.8198]}, {"country": "AU", "name": "Daintree Rainforest", "point": [145.41, -16.18]}, {"country": "NZ", "name": "Auckland", "point": [174.7635, -36.8485]}, {"country": "NZ", "name": "Hamilton", "point": [175.2833, -37.7833]}, {"country": "NZ", "name": "Waitomo", "point": [175.1, -38.26]}, {"country": "NZ", "name": "Ruakuri Cave", "point": [175.08, -38.27]}, {"country": "NZ", "name": "Hobbiton", "point": [175.68, -37.86]}, {"country": "NZ", "name": "Taupo", "point": [176.0833, -38.6833]}, {"country": "NZ", "name": "Rotorua", "point": [176.2452, -38.1387]}, {"country": "NZ", "name": "Tongariro National Park", "point": [175.6, -39.2]}, {"country": "NZ", "name": "Queenstown", "point": [168.6627, -45.0302]}, {"country": "NZ", "name": "Fiordland National Park", "point": [167.4, -45.4]}, {"country": "NZ", "name": "Milford Sound", "point": [167.93, -44.67]}, {"country": "NZ", "name": "Aoraki / Mount Cook", "point": [170.1, -43.7]}, {"country": "NZ", "name": "Lake Pukaki", "point": [170.16, -44.18]}, {"country": "NZ", "name": "Lake Tekapo", "point": [170.48, -44.0]}, {"country": "NZ", "name": "Wanaka", "point": [169.15, -44.7]}, {"country": "AU", "name": "Sydney", "point": [151.2073, -33.8678]}, {"country": "AU", "name": "Melbourne", "point": [144.9633, -37.814]}], "thumbnails": ["t.bcd85fe060bc6c6734075024129adc77.webp?inset=47", "t.b6bdab226c1b1698ebc305ec1564172f.webp?inset=72", "t.a587ff777104e29af40933772ac0158c.webp?inset=bd", "t.26f01226163295957896833476fa6e72.webp?inset=8a"], "year": 2024}, {"album": "24-03", "center": [4.4792, 51.8858], "flights": [["SFO", "IAD"], ["IAD", "AMS"], ["BRU", "MUC"], ["MUC", "SFO"]], "ground_transportation": [["Amsterdam", "Zaanse Schans"], ["Zaanse Schans", "Lisse"], ["Lisse", "The Hague"], ["The Hague", "Rotterdam"], ["Rotterdam", "Kinderdijk"], ["Kinderdijk", "Ghent"], ["Ghent", "Bruges"], ["Bruges", "Brussels"], ["Brussels", "Dinant"], ["Lisse", "Amsterdam"]], "month": 3, "places": [{"country": "US", "name": "Washington, D.C.", "point": [-77.0364, 38.8951]}, {"country": "NL", "name": "Amsterdam", "point": [4.8897, 52.374]}, {"country": "NL", "name": "Zaanse Schans", "point": [4.82, 52.474]}, {"country": "NL", "name": "Lisse", "point": [4.5569, 52.26]}, {"country": "NL", "name": "The Hague", "point": [4.2986, 52.0767]}, {"country": "NL", "name": "Rotterdam", "point": [4.4792, 51.9225]}, {"country": "NL", "name": "Kinderdijk", "point": [4.6319, 51.8858]}, {"country": "BE", "name": "Ghent", "point": [3.7167, 51.05]}, {"country": "BE", "name": "Bruges", "point": [3.2242, 51.2089]}, {"country": "BE", "name": "Brussels", "point": [4.3488, 50.8505]}, {"country": "BE", "name": "Dinant", "point": [4.9117, 50.2581]}], "thumbnails": ["t.6f70ac3c20a01db7c6915cb3d1dd0cda.webp?inset=e3", "t.668f363e0dcd00c83b37f14525dd2d0d.webp?inset=c0", "t.6da90be3dab7c2eca3bb3da4353d296f.webp?inset=f9", "t.2c32f15076e31811cc121a07f5f05d43.webp?inset=61"], "title": "D.C., the Netherlands \u0026 Belgium", "year": 2024}, {"album": "24-02", "center": [-122.72569999999999, 48.427949999999996], "flights": [["SFO", "SEA"], ["YVR", "SFO"]], "ground_transportation": [["Seattle", "Vancouver"]], "month": 2, "places": [{"country": "US", "name": "Seattle", "point": [-122.3321, 47.6062]}, {"country": "CA", "name": "Vancouver", "point": [-123.1193, 49.2497]}], "thumbnails": ["t.ff8f187a6ea1de33ec4051bb4df73294.webp?inset=bd", "t.1c022eb8ff17d6ad4cd8b9eed3c14599.webp?inset=20", "t.e73d507be5373e943d8cfa3bb17e81ea.webp?inset=72", "t.f85ce88149ab9fa373350bae03bd90c7.webp?inset=22"], "year": 2024}, {"album": "23-12", "center": [-110.63499999999999, 37.445], "flights": [["SFO", "LAS"], ["LAS", "SFO"]], "ground_transportation": [["Zion National Park", "Bryce Canyon National Park"], ["Bryce Canyon National Park", "Capitol Reef National Park"], ["Capitol Reef National Park", "Arches National Park"], ["Arches National Park", "Canyonlands National Park"], ["Canyonlands National Park", "Mesa Verde National Park"], ["Mesa Verde National Park", "Monument Valley"], ["Monument Valley", "Las Vegas"], ["Las Vegas", "Zion National Park"]], "month": 12, "places": [{"country": "US", "name": "Zion National Park", "point": [-113.0, 37.3]}, {"country": "US", "name": "Bryce Canyon National Park", "point": [-112.19, 37.59]}, {"country": "US", "name": "Capitol Reef National Park", "point": [-111.17, 38.2]}, {"country": "US", "name": "Arches National Park", "point": [-109.59, 38.73]}, {"country": "US", "name": "Canyonlands National Park", "point": [-109.93, 38.2]}, {"country": "US", "name": "Mesa Verde National Park", "point": [-108.49, 37.18]}, {"country": "US", "name": "Monument Valley", "point": [-110.1, 36.99]}, {"country": "US", "name": "Las Vegas", "point": [-115.1372, 36.175]}], "thumbnails": ["t.836c14f8302180926ea87f4ee4d488e2.webp?inset=78", "t.52bc2b8c8ededfb760f16b024d871831.webp?inset=b8", "t.dc3ab584a1eb37e1ff214926994fd6e5.webp?inset=51", "t.584d0e998fd0230809f880211d858523.webp?inset=09"], "title": "American Southwest", "year": 2023}, {"album": "23-11", "center": [118.3125, 31.5689], "flights": [["SFO", "MNL"], ["MNL", "PEK"], ["PVG", "MNL"], ["MNL", "SFO"]], "ground_transportation": [["Beijing", "Mutianyu"], ["Mutianyu", "Nanjing"], ["Nanjing", "Huangshan"], ["Huangshan", "Huangshan Scenic Area"], ["Huangshan Scenic Area", "Wuxi"], ["Wuxi", "Shanghai"]], "month": 11, "places": [{"country": "CN", "name": "Beijing", "point": [116.3972, 39.9075]}, {"country": "CN", "name": "Mutianyu", "point": [116.56, 40.43]}, {"country": "CN", "name": "Nanjing", "point": [118.7778, 32.0617]}, {"country": "CN", "name": "Huangshan", "point": [118.3125, 29.7114]}, {"country": "CN", "name": "Huangshan Scenic Area", "point": [118.17, 30.14]}, {"country": "CN", "name": "Wuxi", "point": [120.2886, 31.5689]}, {"country": "CN", "name": "Shanghai", "point": [121.4581, 31.2222]}], "thumbnails": ["t.6a8b1e9552088409ea1d96e29c55b917.webp?inset=1a", "t.e757379a8e0063a513027686b9daa89c.webp?inset=e1", "t.46de11fab2aa6952d29d4f96dc421224.webp?inset=f3", "t.961ea07195f2a995776975f720d79397.webp?inset=77"], "title": "Beijing, Jiangsu, Anhui \u0026 Shanghai", "year": 2023}, {"album": "23-09", "center": [-72.2, -13.4225], "flights": [["SFO", "ATL"], ["ATL", "LIM"], ["LIM", "CUZ"], ["CUZ", "LIM"], ["LIM", "LAX"], ["LAX", "SFO"]], "ground_transportation": [["Pisac", "Maras"], ["Maras", "Moray"], ["Moray", "Machu Picchu"], ["Machu Picchu", "Cusco"], ["Cusco", "Vinicunca"], ["Paracas", "Huacachina"], ["Cusco", "Pisac"], ["Lima", "Paracas"], ["Huacachina", "Lima"]], "month": 9, "places": [{"country": "PE", "name": "Lima", "point": [-77.0282, -12.0432]}, {"country": "PE", "name": "Pisac", "point": [-71.8467, -13.4225]}, {"country": "PE", "name": "Maras", "point": [-72.1567, -13.335]}, {"country": "PE", "name": "Moray", "point": [-72.2, -13.33]}, {"country": "PE", "name": "Machu Picchu", "point": [-72.55, -13.16]}, {"country": "PE", "name": "Cusco", "point": [-71.967, -13.5319]}, {"country": "PE", "name": "Vinicunca", "point": [-71.3, -13.87]}, {"country": "PE", "name": "Paracas", "point": [-76.2667, -13.8667]}, {"country": "PE", "name": "Huacachina", "point": [-75.76, -14.09]}], "thumbnails": ["t.f766fdcca072ff3b0d47d96b96db3484.webp?inset=02", "t.741c17ac9a4516a3dbf680ec06c47cd4.webp?inset=98", "t.7fc03275cdc0fd0e903ed64f4dd6a4e9.webp?inset=b1", "t.a5ff5ccffd097f5112e87d61ce89501e.webp?inset=46"], "title": "Peruvian Coast \u0026 Andes", "year": 2023}, {"album": "23-07", "center": [-116.185, 51.370000000000005], "flights": [["SFO", "YYC"]], "ground_transportation": [["Calgary", "Banff"], ["Banff", "Two Jack Lake"], ["Two Jack Lake", "Mount Norquay"], ["Mount Norquay", "Sunshine Meadows"], ["Sunshine Meadows", "Moraine Lake"], ["Moraine Lake", "Lake Louise"], ["Lake Louise", "Athabasca Glacier"], ["Athabasca Glacier", "Jasper"], ["Jasper", "Pyramid Lake"], ["Pyramid Lake", "Patricia Lake"], ["Patricia Lake", "Maligne Canyon"], ["Maligne Canyon", "Banff"]], "month": 7, "places": [{"country": "CA", "name": "Calgary", "point": [-114.0853, 51.0501]}, {"country": "CA", "name": "Banff", "point": [-115.5698, 51.1762]}, {"country": "CA", "name": "Two Jack Lake", "point": [-115.5, 51.23]}, {"country": "CA", "name": "Mount Norquay", "point": [-115.6, 51.2]}, {"country": "CA", "name": "Sunshine Meadows", "point": [-115.78, 51.08]}, {"country": "CA", "name": "Moraine Lake", "point": [-116.19, 51.32]}, {"country": "CA", "name": "Lake Louise", "point": [-116.18, 51.42]}, {"country": "CA", "name": "Athabasca Glacier", "point": [-117.25, 52.19]}, {"country": "CA", "name": "Jasper", "point": [-118.0804, 52.8795]}, {"country": "CA", "name": "Pyramid Lake", "point": [-118.09, 52.93]}, {"country": "CA", "name": "Patricia Lake", "point": [-118.1, 52.91]}, {"country": "CA", "name": "Maligne Canyon", "point": [-117.99, 52.92]}], "thumbnails": ["t.bf3f5a6c4f288f00ef1f4339c0f2c3e6.webp?inset=79", "t.3339baea4f3aaf4ef4415962f20019f8.webp?inset=d3", "t.d8e8902d2e207f742649cc23af0af6c7.webp?inset=8d", "t.5c80fc9e934d285429921b474b0c1d02.webp?inset=a3"], "title": "Canadian Rockies", "year": 2023}, {"album": "23-06", "center": [-117.15735000000001, 32.793], "flights": [["SJC", "SAN"]], "ground_transportation": [["San Diego", "San Diego Zoo"], ["San Diego Zoo", "San Diego Zoo Safari Park"], ["San Diego Zoo Safari Park", "La Jolla Cove"]], "month": 6, "places": [{"country": "US", "name": "San Diego", "point": [-117.1647, 32.7157]}, {"country": "US", "name": "San Diego Zoo", "point": [-117.15, 32.736]}, {"country": "US", "name": "San Diego Zoo Safari Park", "point": [-116.995, 33.097]}, {"country": "US", "name": "La Jolla Cove", "point": [-117.27, 32.85]}], "thumbnails": ["t.b8ab0fd5e204d0ee15380a8e8b87a286.webp?inset=61", "t.ba99891e3c432b2a1ee6dcf860ba6596.webp?inset=2a", "t.5e358f0fb1541e624337189323a4bab7.webp?inset=4c", "t.bafebd9f7f8535a12aa70a591c71300f.webp?inset=21"], "title": "San Diego", "year": 2023}, {"album": "23-03", "center": [16.17505, 47.5292], "flights": [["SFO", "LHR"], ["LHR", "VIE"], ["BUD", "WMI"], ["KTW", "FRA"], ["FRA", "AMS"], ["AMS", "SFO"]], "ground_transportation": [["Vienna", "Bratislava"], ["Bratislava", "Hallstatt"], ["Hallstatt", "Graz"], ["Graz", "Ljubljana"], ["Ljubljana", "Bled"], ["Bled", "Zagreb"], ["Zagreb", "Plitvice Lakes"], ["Plitvice Lakes", "Budapest"], ["Warsaw", "Krak\u00f3w"], ["Krak\u00f3w", "Katowice"]], "month": 3, "places": [{"country": "AT", "name": "Vienna", "point": [16.3721, 48.2085]}, {"country": "SK", "name": "Bratislava", "point": [17.1067, 48.1482]}, {"country": "AT", "name": "Hallstatt", "point": [13.65, 47.56]}, {"country": "AT", "name": "Graz", "point": [15.442, 47.0673]}, {"country": "SI", "name": "Ljubljana", "point": [14.5051, 46.0511]}, {"country": "SI", "name": "Bled", "point": [14.1165, 46.3686]}, {"country": "HR", "name": "Zagreb", "point": [15.978, 45.8144]}, {"country": "HR", "name": "Plitvice Lakes", "point": [15.62, 44.88]}, {"country": "HU", "name": "Budapest", "point": [19.0404, 47.4984]}, {"country": "PL", "name": "Warsaw", "point": [21.0118, 52.2298]}, {"country": "PL", "name": "Krak\u00f3w", "point": [19.9366, 50.0614]}, {"country": "PL", "name": "Katowice", "point": [19.0217, 50.2597]}], "thumbnails": ["t.b3560843c2fe17593062760a6c61ebcf.webp?inset=3b", "t.4a0f1386c009906ea66aa0c9e4b265d6.webp?inset=45", "t.5f04115bb7fd6b9b522494e3d7ff2766.webp?inset=92", "t.594ca7522285ca27127b1658917b8983.webp?inset=a8"], "year": 2023}, {"album": "22-10", "center": [35.210049999999995, 31.51245], "flights": [["SFO", "TLV"], ["TLV", "SFO"]], "ground_transportation": [["Tel Aviv", "Haifa"], ["Haifa", "Acre"], ["Acre", "Jerusalem"], ["Jerusalem", "Bethlehem"], ["Bethlehem", "Masada"], ["Masada", "Aqaba"], ["Aqaba", "Wadi Rum"], ["Wadi Rum", "Petra"], ["Petra", "Ein Bokek"], ["Ein Bokek", "Tel Aviv"]], "month": 10, "places": [{"country": "IL", "name": "Tel Aviv", "point": [34.7806, 32.0809]}, {"country": "IL", "name": "Haifa", "point": [34.9993, 32.813]}, {"country": "IL", "name": "Acre", "point": [35.0765, 32.9281]}, {"country": "IL", "name": "Jerusalem", "point": [35.2163, 31.769]}, {"country": "PS", "name": "Bethlehem", "point": [35.2038, 31.7049]}, {"country": "IL", "name": "Masada", "point": [35.35, 31.32]}, {"country": "JO", "name": "Aqaba", "point": [35.0078, 29.5267]}, {"country": "JO", "name": "Wadi Rum", "point": [35.42, 29.58]}, {"country": "JO", "name": "Petra", "point": [35.44, 30.33]}, {"country": "IL", "name": "Ein Bokek", "point": [35.36, 31.2]}], "thumbnails": ["t.d2a2f2ab95d4a77716dd928d1d39e2e7.webp?inset=c2", "t.2453029a67fc4d104fff203e22641740.webp?inset=8a", "t.2a58d0912146770179d2f032207692e2.webp?inset=8d", "t.dddceaa9f363f4d6d9b860296bcf5a03.webp?inset=a6"], "year": 2022}, {"album": "22-08", "center": [7.78, 49.0094], "flights": [["SFO", "MAD"], ["MAD", "LIS"], ["OPO", "LUX"], ["GVA", "LIS"], ["LIS", "MAD"], ["MAD", "SFO"]], "ground_transportation": [["Lisbon", "Sintra"], ["Sintra", "Porto"], ["Luxembourg", "Trier"], ["Trier", "Koblenz"], ["Koblenz", "Moselkern"], ["Moselkern", "Cologne"], ["Cologne", "Aachen"], ["Aachen", "M\u00fcnster"], ["M\u00fcnster", "Bremen"], ["Bremen", "Hamburg"], ["Hamburg", "Schwerin"], ["Schwerin", "Frankfurt am Main"], ["Frankfurt am Main", "Mainz"], ["Mainz", "Worms"], ["Worms", "Heidelberg"], ["Heidelberg", "Hechingen"], ["Hechingen", "Sigmaringen"], ["Sigmaringen", "Ulm"], ["Ulm", "Stuttgart"], ["Stuttgart", "Karlsruhe"], ["Karlsruhe", "Freiburg im Breisgau"], ["Freiburg im Breisgau", "Basel"], ["Basel", "Zermatt"], ["Zermatt", "Sunnegga"], ["Sunnegga", "Stellisee"], ["Stellisee", "Gornergrat"], ["Gornergrat", "Geneva"]], "month": 8, "places": [{"country": "PT", "name": "Lisbon", "point": [-9.1498, 38.7251]}, {"country": "PT", "name": "Sintra", "point": [-9.39, 38.8]}, {"country": "PT", "name": "Porto", "point": [-8.611, 41.1485]}, {"country": "LU", "name": "Luxembourg", "point": [6.1327, 49.6098]}, {"country": "DE", "name": "Trier", "point": [6.6394, 49.7557]}, {"country": "DE", "name": "Koblenz", "point": [7.5788, 50.3536]}, {"country": "DE", "name": "Moselkern", "point": [7.3708, 50.1944]}, {"country": "DE", "name": "Cologne", "point": [6.95, 50.9333]}, {"country": "DE", "name": "Aachen", "point": [6.0834, 50.7766]}, {"country": "DE", "name": "M\u00fcnster", "point": [7.6257, 51.9624]}, {"country": "DE", "name": "Bremen", "point": [8.8072, 53.0758]}, {"country": "DE", "name": "Hamburg", "point": [9.993, 53.5507]}, {"country": "DE", "name": "Schwerin", "point": [11.4132, 53.6294]}, {"country": "DE", "name": "Frankfurt am Main", "point": [8.6842, 50.1155]}, {"country": "DE", "name": "Mainz", "point": [8.2801, 49.9819]}, {"country": "DE", "name": "Worms", "point": [8.3592, 49.6328]}, {"country": "DE", "name": "Heidelberg", "point": [8.6908, 49.4077]}, {"country": "DE", "name": "Hechingen", "point": [8.9632, 48.3515]}, {"country": "DE", "name": "Sigmaringen", "point": [9.2303, 48.0883]}, {"country": "DE", "name": "Ulm", "point": [9.9916, 48.3984]}, {"country": "DE", "name": "Stuttgart", "point": [9.177, 48.7823]}, {"country": "DE", "name": "Karlsruhe", "point": [8.4044, 49.0094]}, {"country": "DE", "name": "Freiburg im Breisgau", "point": [7.8522, 47.9959]}, {"country": "CH", "name": "Basel", "point": [7.5733, 47.5584]}, {"country": "CH", "name": "Zermatt", "point": [7.7486, 46.02]}, {"country": "CH", "name": "Sunnegga", "point": [7.77, 46.02]}, {"country": "CH", "name": "Stellisee", "point": [7.8, 46.013]}, {"country": "CH", "name": "Gornergrat", "point": [7.78, 45.98]}, {"country": "CH", "name": "Geneva", "point": [6.1457, 46.2022]}], "thumbnails": ["t.b331ff6708308ae754467e1d33bdccc5.webp?inset=fb", "t.0b8176201083061e4eb601b180da7be5.webp?inset=0e", "t.df9673c68eebad25ccde8b69f89d6909.webp?inset=63", "t.ba9fbe44ecd2965c65e9fdc2d2cf2f75.webp?inset=f4"], "year": 2022}, {"album": "21-08", "center": [-149.31400000000002, 60.806], "flights": [["SFO", "ANC"], ["ANC", "SFO"]], "ground_transportation": [["Anchorage", "Denali National Park"], ["Denali National Park", "Glacier View"], ["Glacier View", "Matanuska Glacier"], ["Matanuska Glacier", "Alaska Wildlife Conservation Center"], ["Alaska Wildlife Conservation Center", "Portage Valley"], ["Portage Valley", "Whittier"], ["Whittier", "Kenai Fjords National Park"], ["Kenai Fjords National Park", "Exit Glacier"], ["Exit Glacier", "Aialik Glacier"], ["Kenai Fjords National Park", "Anchorage"]], "month": 8, "places": [{"country": "US", "name": "Anchorage", "point": [-149.9003, 61.2181]}, {"country": "US", "name": "Denali National Park", "point": [-150.5, 63.33]}, {"country": "US", "name": "Glacier View", "point": [-147.6, 61.8]}, {"country": "US", "name": "Matanuska Glacier", "point": [-147.75, 61.78]}, {"country": "US", "name": "Alaska Wildlife Conservation Center", "point": [-148.978, 60.822]}, {"country": "US", "name": "Portage Valley", "point": [-148.89, 60.79]}, {"country": "US", "name": "Whittier", "point": [-148.68, 60.77]}, {"country": "US", "name": "Kenai Fjords National Park", "point": [-149.65, 59.92]}, {"country": "US", "name": "Exit Glacier", "point": [-149.65, 60.18]}, {"country": "US", "name": "Aialik Glacier", "point": [-149.8, 59.97]}], "thumbnails": ["t.06a49f82e22c7712b7d70bfb75018e6a.webp?inset=67", "t.073c81072e4d487930ece72423108956.webp?inset=6a", "t.a7b62240895cf4ef2ca857ae240e6312.webp?inset=3c", "t.4b1edd9412cc720fc6ac23f9b648f710.webp?inset=57"], "title": "Alaska", "year": 2021}, {"album": "21-07", "center": [25.106450000000002, 37.445], "flights": [["SFO", "YUL"], ["YUL", "ATH"], ["JTR", "SKG"], ["ATH", "YUL"], ["YUL", "SFO"]], "ground_transportation": [["Athens", "Mykonos"], ["Mykonos", "Delos"], ["Delos", "Syros"], ["Syros", "Ermoupoli"], ["Ermoupoli", "Naxos"], ["Naxos", "Santorini"], ["Santorini", "Oia"], ["Oia", "Fira"], ["Fira", "Akrotiri"], ["Thessaloniki", "Edessa"], ["Edessa", "Meteora"], ["Meteora", "Kalambaka"], ["Kalambaka", "Athens"]], "month": 7, "places": [{"country": "GR", "name": "Athens", "point": [23.7278, 37.9838]}, {"country": "GR", "name": "Mykonos", "point": [25.3287, 37.4453]}, {"country": "GR", "name": "Delos", "point": [25.27, 37.4]}, {"country": "GR", "name": "Syros", "point": [24.91, 37.45]}, {"country": "GR", "name": "Ermoupoli", "point": [24.9429, 37.4447]}, {"country": "GR", "name": "Naxos", "point": [25.3764, 37.1056]}, {"country": "GR", "name": "Santorini", "point": [25.45, 36.4]}, {"country": "GR", "name": "Oia", "point": [25.3764, 36.4626]}, {"country": "GR", "name": "Fira", "point": [25.4309, 36.4211]}, {"country": "GR", "name": "Akrotiri", "point": [25.4, 36.35]}, {"country": "GR", "name": "Thessaloniki", "point": [22.9349, 40.6407]}, {"country": "GR", "name": "Edessa", "point": [22.0475, 40.8026]}, {"country": "GR", "name": "Meteora", "point": [21.63, 39.72]}, {"country": "GR", "name": "Kalambaka", "point": [21.6269, 39.7044]}], "thumbnails": ["t.4a177be8ededd6d0d4abd2d1b92b2492.webp?inset=9f", "t.c4a06a61c1de364daa6f73c2f07085b6.webp?inset=39", "t.52b890457b1dbf124c0584b5f7df5816.webp?inset=ab", "t.b193f06326e6c487db231aa308a6f78b.webp?inset=1d"], "year": 2021}, {"album": "19-12", "center": [120.65485, 31.26315], "flights": [["SJC", "PEK"], ["PEK", "SHA"], ["SHA", "PEK"], ["PEK", "SJC"]], "ground_transportation": [["Shanghai", "Tongli"], ["Tongli", "Suzhou"], ["Suzhou", "Shanghai"]], "month": 12, "places": [{"country": "CN", "name": "Beijing", "point": [116.3972, 39.9075]}, {"country": "CN", "name": "Shanghai", "point": [121.4581, 31.2222]}, {"country": "CN", "name": "Tongli", "point": [120.7143, 31.1592]}, {"country": "CN", "name": "Suzhou", "point": [120.5954, 31.3041]}], "thumbnails": ["t.35287142b21e96dac56b5f2cb2fd8662.webp?inset=1c", "t.6bbaec82f7a2f525a1877e45cbd41a5b.webp?inset=ad", "t.5049bac8960e2123a3fd153e808c7c78.webp?inset=e5", "t.86c66e7441443c868617c5138e4ac2ad.webp?inset=fc"], "title": "Beijing, Shanghai \u0026 Suzhou", "year": 2019}, {"album": "19-11", "center": [11.5755, 48.4091], "flights": [["SFO", "CDG"], ["CDG", "MUC"], ["TXL", "CDG"], ["CDG", "SFO"]], "ground_transportation": [["Paris", "Versailles"], ["Munich", "Augsburg"], ["Augsburg", "F\u00fcssen"], ["F\u00fcssen", "Hohenschwangau"], ["Hohenschwangau", "Salzburg"], ["Salzburg", "Vienna"], ["Vienna", "Prague"], ["Prague", "Dresden"], ["Dresden", "Berlin"], ["Berlin", "Potsdam"], ["Fontainebleau", "Paris"]], "month": 11, "places": [{"country": "FR", "name": "Paris", "point": [2.3488, 48.8534]}, {"country": "FR", "name": "Versailles", "point": [2.1342, 48.8036]}, {"country": "DE", "name": "Munich", "point": [11.5755, 48.1374]}, {"country": "DE", "name": "Augsburg", "point": [10.8985, 48.3715]}, {"country": "DE", "name": "F\u00fcssen", "point": [10.7017, 47.5714]}, {"country": "DE", "name": "Hohenschwangau", "point": [10.7409, 47.5563]}, {"country": "AT", "name": "Salzburg", "point": [13.044, 47.7994]}, {"country": "AT", "name": "Vienna", "point": [16.3721, 48.2085]}, {"country": "CZ", "name": "Prague", "point": [14.4208, 50.088]}, {"country": "DE", "name": "Dresden", "point": [13.7383, 51.0509]}, {"country": "DE", "name": "Berlin", "point": [13.4105, 52.5244]}, {"country": "DE", "name": "Potsdam", "point": [13.0657, 52.3989]}, {"country": "FR", "name": "Fontainebleau", "point": [2.7018, 48.4091]}], "thumbnails": ["t.02d466c4964cb1cd3cb9ff873aa4c7aa.webp?inset=2f", "t.1f8a4e21299c4ff4895530e92df635d1.webp?inset=a0", "t.3e3be18ea9c57063c73c441c77cda7d2.webp?inset=76", "t.7f7e8887a7fe4d2713d4ca5892594e42.webp?inset=53"], "year": 2019}, {"album": "19-10", "center": [-74.006, 40.7143], "flights": [["SFO", "JFK"], ["JFK", "SFO"]], "ground_transportation": [], "month": 10, "places": [{"country": "US", "name": "New York City", "point": [-74.006, 40.7143]}], "thumbnails": ["t.728df6e4ab7dbc0f6aecbc4df333c5bd.webp?inset=7b", "t.d0cc1e0a3dc8ce4c6d63a8c0eb442908.webp?inset=45", "t.d0d0adf228fdd8b0b242cc3df1e2c0a1.webp?inset=4d"], "year": 2019}, {"album": "19-08", "center": [10.824950000000001, 43.79185], "flights": [["SFO", "LHR"], ["LTN", "GOA"], ["FCO", "BCN"], ["BCN", "CDG"], ["CDG", "SFO"]], "ground_transportation": [["Genoa", "Cinque Terre"], ["Cinque Terre", "Vernazza"], ["Vernazza", "Manarola"], ["Manarola", "Riomaggiore"], ["Riomaggiore", "Pisa"], ["Pisa", "Siena"], ["Siena", "Florence"], ["Florence", "Fiesole"], ["Fiesole", "Venice"], ["Venice", "Vatican City"], ["Vatican City", "Rome"], ["Rome", "Val d\u0027Orcia"], ["Val d\u0027Orcia", "Montepulciano"], ["Montepulciano", "FCO"]], "month": 8, "places": [{"country": "GB", "name": "London", "point": [-0.1257, 51.5085]}, {"country": "IT", "name": "Genoa", "point": [8.9444, 44.4048]}, {"country": "IT", "name": "Cinque Terre", "point": [9.71, 44.12]}, {"country": "IT", "name": "Vernazza", "point": [9.6835, 44.135]}, {"country": "IT", "name": "Manarola", "point": [9.728, 44.107]}, {"country": "IT", "name": "Riomaggiore", "point": [9.7387, 44.0998]}, {"country": "IT", "name": "Pisa", "point": [10.4036, 43.7085]}, {"country": "IT", "name": "Siena", "point": [11.3306, 43.3182]}, {"country": "IT", "name": "Florence", "point": [11.2463, 43.7792]}, {"country": "IT", "name": "Fiesole", "point": [11.2949, 43.8045]}, {"country": "IT", "name": "Venice", "point": [12.3326, 45.4371]}, {"country": "VA", "name": "Vatican City", "point": [12.4541, 41.9027]}, {"country": "IT", "name": "Rome", "point": [12.5113, 41.8919]}, {"country": "IT", "name": "Val d\u0027Orcia", "point": [11.6, 43.06]}, {"country": "IT", "name": "Montepulciano", "point": [11.787, 43.1]}, {"country": "ES", "name": "Barcelona", "point": [2.159, 41.3888]}], "thumbnails": ["t.5f00beb0fcd78a5d7992b8509c7ddffe.webp?inset=5d", "t.b2ef5f7c5a505ce7b8b30a96390812b5.webp?inset=20", "t.1e6f30f52a2223b15625d817098e57e5.webp?inset=60", "t.9f65d699a8689dcfab936e618444098f.webp?inset=2f"], "title": "UK, Italy \u0026 Spain", "year": 2019}, {"album": "19-03", "center": [135.58655, 34.91685], "flights": [["SFO", "NRT"], ["NRT", "SFO"]], "ground_transportation": [["Miyajima", "Hiroshima"], ["Hiroshima", "Okayama"], ["Okayama", "Himeji"], ["Himeji", "Hakata"], ["Hakata", "Kagoshima"], ["Kagoshima", "Osaka"], ["Osaka", "Kyoto"], ["Kyoto", "Arashiyama"], ["Arashiyama", "Fujinomiya"], ["Fujinomiya", "Shiraito Falls"], ["Shiraito Falls", "Fujiyoshida"], ["Fujiyoshida", "Kawaguchiko"], ["Kawaguchiko", "Tokyo"]], "month": 3, "places": [{"country": "JP", "name": "Miyajima", "point": [132.31, 34.28]}, {"country": "JP", "name": "Hiroshima", "point": [132.45, 34.4]}, {"country": "JP", "name": "Okayama", "point": [133.9333, 34.65]}, {"country": "JP", "name": "Himeji", "point": [134.7, 34.8167]}, {"country": "JP", "name": "Hakata", "point": [130.42, 33.59]}, {"country": "JP", "name": "Kagoshima", "point": [130.55, 31.5667]}, {"country": "JP", "name": "Osaka", "point": [135.5011, 34.6938]}, {"country": "JP", "name": "Kyoto", "point": [135.7538, 35.0211]}, {"country": "JP", "name": "Arashiyama", "point": [135.672, 35.017]}, {"country": "JP", "name": "Fujinomiya", "point": [138.6167, 35.2167]}, {"country": "JP", "name": "Shiraito Falls", "point": [138.59, 35.31]}, {"country": "JP", "name": "Fujiyoshida", "point": [138.7959, 35.4403]}, {"country": "JP", "name": "Kawaguchiko", "point": [138.6883, 35.4893]}, {"country": "JP", "name": "Tokyo", "point": [139.6917, 35.6895]}], "thumbnails": ["t.bb2a3795f27b1445a17d154df5500d8d.webp?inset=2b", "t.815df22ac51fa0dfcf499e4b49ecff72.webp?inset=6a", "t.93bc755da1089d160d6d8aaedf6f7c47.webp?inset=20", "t.a6366934615c8d822a2aae81dea8d167.webp?inset=97"], "year": 2019}, {"album": "18-11", "center": [8.3064, 47.0505], "flights": [["SFO", "JFK"], ["JFK", "ZRH"], ["ZRH", "JFK"], ["JFK", "SFO"]], "ground_transportation": [["Zurich", "Lucerne"], ["Lucerne", "Mount Rigi"], ["Mount Rigi", "Mount Pilatus"], ["Mount Pilatus", "Bern"], ["Bern", "Zurich"]], "month": 11, "places": [{"country": "CH", "name": "Zurich", "point": [8.55, 47.3667]}, {"country": "CH", "name": "Lucerne", "point": [8.3064, 47.0505]}, {"country": "CH", "name": "Mount Rigi", "point": [8.49, 47.06]}, {"country": "CH", "name": "Mount Pilatus", "point": [8.25, 46.98]}, {"country": "CH", "name": "Bern", "point": [7.4474, 46.9481]}], "thumbnails": ["t.48599acbe8a3b7b0186ece22d07978bf.webp?inset=c4", "t.24d2ffbfc6e6db18aec6be454db28b4b.webp?inset=c4", "t.03883f63db8236bb96728034ba169a75.webp?inset=27", "t.a50c7cd176e8c4c4ad10852144dfb5e4.webp?inset=38"], "year": 2018}, {"album": "18-03", "center": [5.42055, 43.732600000000005], "flights": [["SFO", "LHR"], ["LGW", "NCE"], ["CDG", "SFO"]], "ground_transportation": [["London", "Cambridge"], ["Nice", "\u00c8ze"], ["\u00c8ze", "Monaco"], ["Monaco", "Marseille"], ["Marseille", "Calanques National Park"], ["Calanques National Park", "Paris"]], "month": 3, "places": [{"country": "GB", "name": "London", "point": [-0.1257, 51.5085]}, {"country": "GB", "name": "Cambridge", "point": [0.1167, 52.2]}, {"country": "FR", "name": "Nice", "point": [7.2661, 43.7031]}, {"country": "FR", "name": "\u00c8ze", "point": [7.3619, 43.728]}, {"country": "MC", "name": "Monaco", "point": [7.4215, 43.7372]}, {"country": "FR", "name": "Marseille", "point": [5.3811, 43.297]}, {"country": "FR", "name": "Calanques National Park", "point": [5.46, 43.21]}, {"country": "FR", "name": "Paris", "point": [2.3488, 48.8534]}], "thumbnails": ["t.9d7b670f54eee96c9abdbd73d5669395.webp?inset=83", "t.26528a483d0c4ed24dbc3381dff94b71.webp?inset=9c", "t.37a9502bd13d47fd2b936868283a73fd.webp?inset=cb", "t.748a2588438d1fd5cebc3a644c4c6212.webp?inset=63"], "year": 2018}, {"album": "17-09", "center": [138.6167, 35.21], "flights": [["SJC", "YVR"], ["YVR", "NGO"], ["NGO", "YVR"], ["YVR", "SJC"]], "ground_transportation": [["Nagoya", "Kyoto"], ["Kyoto", "Fujinomiya"], ["Fujinomiya", "Shiraito Falls"], ["Shiraito Falls", "Tokyo"], ["Tokyo", "Hakone"], ["Hakone", "Lake Ashi"]], "month": 9, "places": [{"country": "JP", "name": "Nagoya", "point": [136.9064, 35.1815]}, {"country": "JP", "name": "Kyoto", "point": [135.7538, 35.0211]}, {"country": "JP", "name": "Fujinomiya", "point": [138.6167, 35.2167]}, {"country": "JP", "name": "Shiraito Falls", "point": [138.59, 35.31]}, {"country": "JP", "name": "Tokyo", "point": [139.6917, 35.6895]}, {"country": "JP", "name": "Hakone", "point": [139.0265, 35.1895]}, {"country": "JP", "name": "Lake Ashi", "point": [139.0, 35.21]}], "thumbnails": ["t.34aae29bf8c7b45fa1ae43302a2fa3f9.webp?inset=cf", "t.a1b3367e748c83712b08c2861999ee5f.webp?inset=5c", "t.a19c063dac09aee149777a6b5f9b6429.webp?inset=d2", "t.27c56b1f3975547cb888be71a78a28f6.webp?inset=de"], "year": 2017}, {"album": "16-06", "center": [103.8501, 1.2897], "flights": [["SFO", "HKG"], ["HKG", "SIN"], ["SIN", "SFO"]], "ground_transportation": [], "month": 6, "places": [{"country": "SG", "name": "Singapore", "point": [103.8501, 1.2897]}], "thumbnails": ["t.54b89a0fbbc0e919afce7fd252c1f8a0.webp?inset=96", "t.528f7d2b688321f92e2c31e687c75feb.webp?inset=60", "t.2d70790e3a79b72ff89b92ed1a34fbd9.webp?inset=a8", "t.2d122dabe360ca9482623467eb405273.webp?inset=8d"], "year": 2016}]}</script>
+  <script src="../../assets/js/lightgallery.min.js"></script>
+<script src="../../assets/js/lg-thumbnail.min.js"></script>
+<script src="../../assets/js/lg-fullscreen.min.js"></script>
+<script src="../../assets/js/lg-zoom.min.js"></script>
+
+<script>// In-app browsers may disable service workers. Keep decryption lazy in that
+// case too: a transparent placeholder triggers a fetch only when its img loads.
+const galleryClient = (() => {
+  const placeholder = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#';
+  const KEY_PART_C = 'CeStyDH4H5S';
+  const KEY_PART_A = 'EVSHcmz/ry6';
+  const KEY_PART_D = 'wYYprH2z0I=';
+  const KEY_PART_B = '7zkmdTXFEuH';
+  let keyPromise;
+
+  function getKey() {
+    if (!keyPromise) {
+      const bytes = Uint8Array.from(atob(KEY_PART_A + KEY_PART_B + KEY_PART_C + KEY_PART_D), c => c.charCodeAt(0));
+      keyPromise = crypto.subtle.importKey('raw', bytes, { name: 'AES-GCM' }, false, ['decrypt']);
+    }
+    return keyPromise;
+  }
+
+  function assetPath(source) {
+    const scope = galleryRoot;
+    const url = new URL(source, scope);
+    if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) {
+      throw new Error('Invalid gallery origin');
+    }
+    const route = url.pathname.slice(scope.pathname.length);
+    const match = /^gallery-(image|cover|data)\/([a-f0-9]{32})\.(webp|json)$/.exec(route);
+    if (!match || (match[1] === 'data') !== (match[3] === 'json')) {
+      throw new Error('Invalid gallery asset');
+    }
+    const prefix = match[1] === 'cover' ? 'c.' : match[1] === 'data' ? 'galleries/' : '';
+    return new URL(`data/${prefix}${match[2]}${match[1] === 'data' ? '.json' : ''}`, scope);
+  }
+
+  async function decrypt(source) {
+    const response = await fetch(assetPath(source), { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Gallery request failed: ${response.status}`);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length < 29) throw new Error('Encrypted payload is too short');
+    return crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: bytes.slice(0, 12) }, await getKey(), bytes.slice(12),
+    );
+  }
+
+  document.addEventListener('load', async event => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.src.startsWith(placeholder)) return;
+    // Neither the crop handler nor LightGallery should see the placeholder.
+    event.stopImmediatePropagation();
+    const requested = image.src;
+    const source = requested.slice(placeholder.length);
+    try {
+      const bytes = await decrypt(source);
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(new Blob([bytes], { type: 'image/webp' }));
+      });
+      if (image.src !== requested || !image.isConnected) return;
+      // The existing inset stylesheet matches the suffix for both native CSS
+      // cropping and the clipping frame. The padded, inverted bytes stay intact.
+      image.src = `${dataUrl}#${new URL(source, location.href).search}`;
+    } catch (error) {
+      if (image.src !== requested || !image.isConnected) return;
+      console.error('Could not load gallery photograph', error);
+      document.querySelector('.gallery-status').textContent = 'Sorry, this photograph could not be loaded.';
+      image.dispatchEvent(new Event('error'));
+    }
+  }, true);
+
+  return {
+    imageUrl(source) {
+      assetPath(source);
+      return placeholder + source;
+    },
+    async metadata(source) {
+      return JSON.parse(new TextDecoder().decode(await decrypt(source)));
+    },
+  };
+})();</script>
+<script src="../../assets/js/gallery-crop.js?version=5878a1708de2e992d8e6354cdde47adc"></script>
+
+
+<template id="gallery-share">
+  <button type="button" class="lg-icon gallery-copy" aria-label="Copy link to this photo" title="Copy link to this photo">
+    <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>
+    </svg>
+  </button>
+  <span class="gallery-copy-status" role="status" aria-live="polite"></span>
+</template>
+<script>
+const galleryViewer = (() => {
+  const status = document.querySelector('.gallery-status');
+  const galleryCache = new Map();
+  let active = false;
+  let pendingHost = null;
+
+  const galleryMetadataIds = {"16-06": "8e2f0c6ce3a60da3126ce6477085019b", "17-09": "dbfedf30e257eb96031ccd3f7219fe72", "18-03": "4d0779a32cadfc031e5dd159d703195c", "18-11": "f4ca5a81e5d5f1d684282dafd227ffad", "19-03": "2fce622fe730e2b390b2ab69c507f63c", "19-08": "080aea80723403bb37bcaa5019266bc5", "19-10": "6f49f8e9608800a5250e1027750c479c", "19-11": "9455ac72e71cd593030a62032debc6e7", "19-12": "257935e8f84fa8d2c997199c486420df", "21-07": "fcf7d15f3da04ffdd25ff379a228477f", "21-08": "1f93d5adf8ba419392422c6325259496", "22-08": "59be92065689b3c4410c06aadd2ad43b", "22-10": "a59cd2621cb61f06594f07b2e7259ace", "23-03": "45913bef08cdd7c9cf3d1da9791732c0", "23-06": "bb3ff35eba5840c128cecfbe03110b9a", "23-07": "6ae62e6c92bd5fd96959f1a9fa9d727a", "23-09": "b9aa2946ff5d5c014eda09992f5db95c", "23-11": "9eb43dc43edf80d197badec2c9eb311c", "23-12": "96cdbc3b104288b470e6d2143b9d805d", "24-02": "5323ef226b4e1933ea1cad2ac7c65112", "24-03": "842819b8a59584043d4732732f6a25da", "24-06": "49c5a3f93726f1db6f9b6745e1206e60", "24-08": "ac7e2b6db416589a341ba77d3e600e26", "24-11": "ff413d5becfb53db125ee58ef8849222", "25-07": "cf57badcf15d780958fe72d3729faa90", "25-09": "565575fc744f2f89d946a1155036ee7e", "25-10": "105b3e4c44d7f36fe0a94d9125165625", "25-11": "3a3fea5e6093426ff71428459bfcc3ed", "26-02": "3b36e4cc2fb1af6914c55f43d6168bc9", "26-04": "c604e17119f00bda5c6fe291c47a449f", "26-09": "b88224ffce0329079a017e2cf4e73481", "26-10": "9ea61b0541f0356f2a8fdcc0373690e2", "26-11": "d9f2b2f03095e665e0f1e2c4a70f48e9"};
+  function galleryUrl(name) {
+    if (!Object.hasOwn(galleryMetadataIds, name)) throw new Error('Unknown gallery');
+    return new URL(`gallery-data/${galleryMetadataIds[name]}.json`, galleryRoot);
+  }
+
+  async function loadAlbum(name) {
+    if (!galleryCache.has(name)) {
+      galleryCache.set(name, (async () => {
+        const url = galleryUrl(name);
+        const useWorker = await galleryWorkerReady;
+        let contents;
+        if (useWorker) {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error(`Gallery request failed: ${response.status}`);
+          contents = await response.json();
+        } else {
+          contents = await galleryClient.metadata(url);
+        }
+        return contents.map(photo => ({
+          ...photo,
+          src: useWorker ? new URL(photo.src, galleryRoot).href : galleryClient.imageUrl(photo.src),
+          thumb: new URL(photo.thumb, galleryRoot).href,
+        }));
+      })().catch(error => {
+        galleryCache.delete(name);
+        throw error;
+      }));
+    }
+    return galleryCache.get(name);
+  }
+
+  function updateGalleryUrl(name, slide) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('album', name);
+    url.searchParams.set('slide', String(slide));
+    history.replaceState(history.state, '', `${url.pathname}?${url.searchParams}`);
+  }
+
+  function clearGalleryUrl() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('album');
+    url.searchParams.delete('slide');
+    const query = url.searchParams.toString();
+    history.replaceState(history.state, '', `${url.pathname}${query ? `?${query}` : ''}`);
+  }
+
+  function addCopyButton(gallery) {
+    const controls = document.getElementById('gallery-share').content.cloneNode(true);
+    const message = controls.querySelector('.gallery-copy-status');
+    let timeout;
+    controls.querySelector('button').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        message.textContent = 'Link copied';
+      } catch {
+        message.textContent = 'Copy blocked. Use the address bar to copy the link.';
+      }
+      clearTimeout(timeout);
+      timeout = setTimeout(() => { message.textContent = ''; }, 2500);
+    };
+    gallery.outer.get().querySelector('.lg-toolbar').append(controls);
+  }
+
+  async function openAlbum(name, host, { slide = 0, fromUrl = false } = {}) {
+    if (active || pendingHost === host) return;
+    pendingHost = host;
+    host.setAttribute('aria-busy', 'true');
+    status.textContent = 'Loading gallery…';
+
+    try {
+      const contents = await loadAlbum(name);
+      if (pendingHost !== host || !host.isConnected) return;
+      if (!contents.length) throw new Error('This gallery has no photographs.');
+      if (fromUrl) slide = Number.parseInt(new URLSearchParams(location.search).get('slide'), 10);
+      if (!Number.isInteger(slide) || slide < 0 || slide >= contents.length) slide = 0;
+
+      const compact = window.matchMedia(
+        '(max-width: 600px), (pointer: coarse) and (max-width: 1000px) and (max-height: 500px)'
+      ).matches;
+      const gallery = lightGallery(host, {
+        dynamic: true,
+        dynamicEl: contents,
+        download: false,
+        zoom: false,
+        mobileSettings: { controls: false, showCloseIcon: true, download: false },
+        thumbnail: true,
+        ...(compact && { thumbWidth: 72, thumbHeight: '56px' }),
+        allowMediaOverlap: false,
+        mode: 'lg-fade',
+        // Start the standard zoom alongside the backdrop on direct visits.
+        ...(fromUrl && { addClass: 'lg-direct', backdropDuration: 0, zoomFromOrigin: false }),
+        plugins: [lgZoom, lgThumbnail, lgFullscreen],
+      });
+      addCopyButton(gallery);
+
+      // LightGallery builds the entire strip before it requests the linked photo.
+      if (fromUrl) {
+        const thumbs = gallery.outer.get().querySelectorAll('.lg-thumb-item img');
+        thumbs.forEach(image => image.removeAttribute('src'));
+        host.addEventListener('lgAfterOpen', () => {
+          thumbs.forEach((image, index) => {
+            image.loading = 'lazy';
+            image.fetchPriority = 'low';
+            image.src = contents[index].thumb;
+          });
+        }, { once: true });
+      }
+
+      const outer = gallery.outer.get();
+      const content = outer.querySelector('.lg-content');
+      const dialog = outer.closest('.lg-container');
+      // Use the browser's click after a tap so LightGallery keeps swipe gestures.
+      content.addEventListener('click', event => {
+        if (!event.target.matches('.lg-current img.lg-image')) return;
+        if (event.pointerType !== 'touch' && !window.matchMedia('(pointer: coarse)').matches) return;
+        if (outer.classList.toggle('gallery-photo-only')) dialog.focus({ preventScroll: true });
+      });
+      dialog.addEventListener('keydown', event => {
+        if (event.key === 'Tab') outer.classList.remove('gallery-photo-only');
+      });
+
+      // LightGallery sets the bottom offset only on open. Track caption wrapping
+      // and the thumbnail strip when the phone rotates.
+      const footer = new ResizeObserver(([entry]) => {
+        content.style.bottom = `${entry.contentRect.height}px`;
+      });
+      footer.observe(outer.querySelector('.lg-components'));
+      const onSlide = event => updateGalleryUrl(name, event.detail.index);
+      host.addEventListener('lgBeforeSlide', onSlide);
+      host.addEventListener('lgAfterClose', () => {
+        footer.disconnect();
+        host.removeEventListener('lgBeforeSlide', onSlide);
+        gallery.destroy();
+        active = false;
+        clearGalleryUrl();
+        host.focus();
+      }, { once: true });
+
+      gallery.openGallery(slide);
+      active = true;
+      status.textContent = '';
+    } catch (error) {
+      if (pendingHost !== host || !host.isConnected) return;
+      console.error(error);
+      status.textContent = 'Sorry, this gallery could not be loaded.';
+    } finally {
+      host.removeAttribute('aria-busy');
+      if (pendingHost === host) {
+        pendingHost = null;
+        if (!host.isConnected) status.textContent = '';
+      }
+    }
+  }
+  return { openAlbum, get active() { return active; } };
+})();
+</script>
+  <script>// Natural Earth HYP_HR_SR in equirectangular coordinates. The overview
+// covers the world. Each detail tile covers 20° at 60 pixels per degree.
+function travelTerrain(ctx, schedule) {
+  const layer = document.createElement('canvas');
+  const buffer = layer.getContext('2d');
+  const tiles = new Map();
+  let overview;
+
+  async function load(url) {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    const w = canvas.width = image.naturalWidth;
+    const h = canvas.height = image.naturalHeight;
+    const source = canvas.getContext('2d');
+    source.drawImage(image, 0, 0);
+    const pixels = source.getImageData(0, 0, w, h);
+    return {w, h, data:new Uint32Array(pixels.data.buffer)};
+  }
+
+  load('relief.webp').then(image => {
+    overview = image;
+    schedule();
+  }).catch(error => console.warn('Terrain unavailable', error));
+
+  // Blend red and blue together and green separately. Each channel has
+  // eight spare bits for the interpolation weight.
+  function blend(a, b, t) {
+    const rb = 0xff00ff, g = 0x00ff00;
+    return 0xff000000 |
+      (((a & rb)*(256-t) + (b & rb)*t) >>> 8 & rb) |
+      (((a & g)*(256-t) + (b & g)*t) >>> 8 & g);
+  }
+
+  function sample({data,w,h}, x, y) {
+    x = Math.max(0, Math.min(w-1, x-.5));
+    y = Math.max(0, Math.min(h-1, y-.5));
+    const left = Math.min(w-2, Math.floor(x));
+    const top = Math.min(h-2, Math.floor(y));
+    const i = top*w + left;
+    const t = Math.floor((x-left)*256);
+    return blend(blend(data[i], data[i+1], t),
+                 blend(data[i+w], data[i+w+1], t), Math.floor((y-top)*256));
+  }
+
+  return (projection, globe, width, height) => {
+    if (!overview) return;
+    const radius = projection.scale();
+    // Avoid fetching a hemisphere of tiles on large displays.
+    const detail = radius > Math.max(800, width*.8, height*.8);
+    const visible = new Set();
+    function color(lon, lat) {
+      const u = (180+lon)/360, v = (90-lat)/180;
+      if (detail) {
+        const x = Math.min(17, Math.floor(u*18));
+        const y = Math.min(8, Math.floor(v*9));
+        const id = 18*y+x;
+        visible.add(id);
+        if (!tiles.has(id)) {
+          tiles.set(id, null);
+          load('terrain/'+y+'-'+x+'.webp').then(tile => {
+            if (!tiles.has(id)) return;
+            tiles.set(id, tile);
+            schedule();
+          }).catch(error => console.warn('Terrain tile unavailable', error));
+        }
+        const tile = tiles.get(id);
+        if (tile) return sample(tile, (u*18-x)*tile.w, (v*9-y)*tile.h);
+      }
+      return sample(overview, u*overview.w, v*overview.h);
+    }
+
+    const cols = layer.width = Math.ceil(width);
+    const rows = layer.height = Math.ceil(height);
+    const pixels = buffer.createImageData(cols, rows);
+    const output = new Uint32Array(pixels.data.buffer);
+    if (globe) {
+      // Interpolate short spans on each scanline. At the rim and the date
+      // line, sample directly so the texture cannot smear across the seam.
+      for (let y = 0; y < rows; y++) {
+        const dy = y+.5-height/2;
+        if (Math.abs(dy) >= radius) continue;
+        const dx = Math.sqrt(radius*radius-dy*dy);
+        const end = Math.min(cols, Math.ceil(width/2+dx));
+        let x = Math.max(0, Math.floor(width/2-dx));
+        let a = projection.invert([x+.5,y+.5]);
+        while (x < end) {
+          const n = Math.min(8,end-x);
+          const b = projection.invert([x+n+.5,y+.5]);
+          const edge = Math.abs(b[0]-a[0])>5 || Math.abs(b[1]-a[1])>5;
+          for (let i=0; i<n; i++) {
+            output[y*cols+x+i] = edge
+              ? color(...projection.invert([x+i+.5,y+.5]))
+              : color(a[0]+(b[0]-a[0])*i/n, a[1]+(b[1]-a[1])*i/n);
+          }
+          x += n;
+          a = b;
+        }
+      }
+    } else {
+      // Mercator longitude and latitude vary independently.
+      const lon = Array.from({length:cols}, (_,x) =>
+        projection.invert([x+.5,height/2])[0]);
+      for (let y=0; y<rows; y++) {
+        const lat = projection.invert([width/2,y+.5])[1];
+        for (let x=0; x<cols; x++) output[y*cols+x] = color(lon[x],lat);
+      }
+    }
+    for (const id of tiles.keys()) if (!visible.has(id)) tiles.delete(id);
+    buffer.putImageData(pixels, 0, 0);
+    return ctx.createPattern(layer, 'no-repeat');
+  };
+}</script>
+  <script>function travelMap(defaultCenter, onPlace) {
+  const canvas = document.getElementById('surface');
+  const ctx = canvas.getContext('2d');
+  const tip = document.getElementById('map-tip');
+  const byId = id => document.getElementById(id);
+  const sphere = {type: 'Sphere'};
+  const grid = d3.geoGraticule().step([15, 15])();
+  const plane = new Path2D(document.querySelector('#plane path').getAttribute('d'));
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  let width, height, countries, frame, drag, projection;
+  let globe = byId('round').getAttribute('aria-pressed') === 'true';
+  let center, zoom;
+  let places = [], routes = [], visible = [], focused = null;
+  let links = [], previewFlights = [], airportPoints;
+  let mutedRoutes = [], mutedLinks = [], mutedPlaces = [];
+  let rivers, lakes, boundaries, backgroundView;
+  const background = document.createElement('canvas');
+  const base = background.getContext('2d');
+  const terrain = travelTerrain(base, refreshGeography);
+
+  fetch('vendor/countries-50m.json').then(response => response.json()).then(world => {
+    countries = topojson.feature(world, world.objects.countries);
+    schedule();
+  }).catch(() => { byId('map-error').hidden = false; });
+
+  // Natural Earth 1:10m water features and 1:50m admin-1 boundaries.
+  fetch('geography.json').then(response => response.json()).then(data => {
+    const features = name => topojson.feature(data, data.objects[name]);
+    rivers = features('rivers');
+    lakes = features('lakes');
+    boundaries = features('boundaries');
+    refreshGeography();
+  }).catch(error => console.warn('Geography unavailable', error));
+
+  function refreshGeography() {
+    backgroundView = null;
+    schedule();
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+
+  function drawPlanes(flights, facing, previewing, labels) {
+    const occupied = [];
+    const size = previewing || focused ? 18 : 12;
+    const spacing = previewing || focused ? 21 : 46;
+    ctx.save();
+    ctx.strokeStyle = '#fffdf5';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    function placePlane(at, positions) {
+      // Sample along the great circle so the nose follows the projected curve.
+      for (const t of positions) {
+        const point = at(t);
+        if (!facing(point)) continue;
+        const [x,y] = projection(point);
+        if (x < size || x > width-size || y < size || y > height-size) continue;
+        if (occupied.some(([u,v]) => Math.hypot(u-x,v-y) < spacing)) continue;
+        if (labels.some(([l,v,r]) => Math.abs(y-v)<18 && x>l-10 && x<r+10)) continue;
+        if (!previewing && visible.some(p => Math.hypot(p.u-x,p.v-y)<size*.75)) continue;
+        const [u,v] = projection(at(t+.001));
+        if (Math.abs(u-x) > width/2) continue;
+        ctx.save();
+        ctx.translate(x,y);
+        ctx.rotate(Math.atan2(v-y,u-x) + Math.PI/4);
+        ctx.scale(size/24,size/24);
+        ctx.translate(-12,-12);
+        ctx.stroke(plane);
+        ctx.fill(plane);
+        ctx.restore();
+        occupied.push([x,y]);
+        break;
+      }
+    }
+    const single = [0.5, 0.34, 0.66, 0.2, 0.8];
+    const paired = [0.35, 0.2, 0.8, 0.65, 0.5, 0.1, 0.9, 0.05, 0.95];
+    for (const route of flights) {
+      ctx.fillStyle = previewing ? '#b23d13'
+        : route.muted ? '#737979' : '#114f47';
+      placePlane(route.interpolate, route.roundTrip ? paired : single);
+      if (route.roundTrip) placePlane(t => route.interpolate(1-t), paired);
+    }
+    ctx.restore();
+  }
+
+  function drawPlaceNames() {
+    const labels = [];
+    const controls = document.querySelectorAll('#tools .switch, #tools .zoom, #tools .credit');
+    const occupied = Array.from(controls, el => [
+      el.offsetLeft, el.offsetTop, el.offsetLeft + el.offsetWidth, el.offsetTop + el.offsetHeight
+    ]);
+    for (const {u,v} of visible) occupied.push([u-6, v-6, u+6, v+6]);
+
+    ctx.font = width < 500 ? 'bold 11px Arial, sans-serif' : 'bold 12px Arial, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const step = width < 500 ? 17 : 19;
+    for (const {u,v,place} of visible) {
+      const size = ctx.measureText(place.name).width;
+      // Try both sides, then spread crowded names into nearby rows.
+      let best;
+      const row = Math.round((v-height/2)/step)*step+height/2;
+      function tryRow(y) {
+        if (y < 10 || y > height-10) return;
+        const obstacles = occupied.filter(([,t,,b]) => y < b+step/2 && y > t-step/2);
+        // Fit long names above or below their marker when neither side has room.
+        const starts = [u+11, u-size-11, clamp(u-size/2,5,width-size-5)];
+        for (const [l,,r] of obstacles) starts.push(l-size-5, r+5);
+        for (const left of starts) {
+          const right = left+size;
+          if (left < 5 || right > width-5) continue;
+          if (obstacles.some(([l,,r]) => left < r+5 && right > l-5)) continue;
+          const x = clamp(u,left,right);
+          const distance = Math.hypot(x-u,y-v);
+          // Prefer a diagonal leader to a stack of names directly over the stop.
+          const score = distance + (x === u ? 12 : 0);
+          if (!best || score < best.score) best = {left,right,y,x,distance,score};
+        }
+      }
+      tryRow(v);
+      for (let offset = 0; offset < height && offset < (best?.score ?? Infinity); offset += step) {
+        tryRow(row-offset);
+        if (offset) tryRow(row+offset);
+      }
+      if (!best) continue;
+      const {left,right,y,x,distance} = best;
+      occupied.push([left-10,y-step/2,right+10,y+step/2]);
+      labels.push([left,y,right,place.name]);
+      if (distance > 12) {
+        ctx.beginPath();
+        ctx.moveTo(u+(x-u)*6/distance, v+(y-v)*6/distance);
+        ctx.lineTo(x,y);
+        ctx.strokeStyle = '#415848aa';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#fdfcf3ed';
+    ctx.fillStyle = '#243d31';
+    for (const [left,y,,name] of labels) {
+      ctx.strokeText(name,left,y);
+      ctx.fillText(name,left,y);
+    }
+    return labels;
+  }
+
+  function painter(ctx) {
+    const path = d3.geoPath(projection, ctx);
+    return function paint(feature, fill, stroke, weight) {
+      ctx.beginPath();
+      path(feature);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = weight; ctx.stroke(); }
+    };
+  }
+
+  function drawGeography(ctx, x, y, radius) {
+    ctx.clearRect(0, 0, width, height);
+    const paint = painter(ctx);
+    ctx.save();
+    if (globe) {
+      const sea = ctx.createRadialGradient(x-radius*.35,y-radius*.5,0,x,y,radius);
+      sea.addColorStop(0,'#e2f0e9');
+      sea.addColorStop(1,'#accec8');
+      ctx.shadowColor = '#28463a35';
+      ctx.shadowBlur = Math.min(radius * .13, 55);
+      ctx.shadowOffsetY = radius * .065;
+      paint(sphere, sea);
+      ctx.shadowColor = 'transparent';
+      ctx.beginPath();
+      ctx.arc(x,y,radius,0,Math.PI*2);
+      ctx.clip();
+    }
+    const land = ctx.createLinearGradient(0, y-radius, 0, y+radius);
+    land.addColorStop(0, globe ? '#88a88b' : '#c6d7bd');
+    land.addColorStop(1, globe ? '#437961' : '#a7c3a4');
+    paint(countries, land);
+    const relief = terrain(projection, globe, width, height);
+    if (relief) {
+      ctx.save();
+      ctx.fillStyle = relief;
+      ctx.globalAlpha = globe ? .65 : .79;
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.strokeStyle = globe ? '#dce9d3' : '#f8f7ed';
+    ctx.lineWidth = .65;
+    ctx.stroke();
+    if (boundaries) {
+      // US states and the provinces of Canada and China.
+      const alpha = clamp(projection.scale()/1100, .35, .78);
+      paint(boundaries, null, 'rgba(65,88,72,'+alpha+')', zoom < 2 ? .7 : .9);
+      paint(rivers, null, '#4e929b99', zoom < 2 ? .6 : 1);
+      paint(lakes, '#b7d9d9', '#639b9ca6', .55);
+    }
+    paint(grid, null, globe ? '#355d5740' : '#466b6629', .65);
+    if (globe) {
+      const shade = ctx.createRadialGradient(x-radius*.23,y-radius*.24,radius*.53,x,y,radius);
+      shade.addColorStop(0,'#ffffff00');
+      shade.addColorStop(.88,'#1b584817');
+      shade.addColorStop(1,'#104a4045');
+      paint(sphere, shade, '#36685a80', 1.2);
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    frame = null;
+    if (!countries || !width || !height) return;
+    const x = width / 2, y = height / 2;
+    ctx.clearRect(0, 0, width, height);
+    const radius = Math.min(width, height) * .405 * zoom;
+    if (globe) {
+      projection = d3.geoOrthographic().rotate([-center[0], -center[1]])
+        .translate([x, y]).scale(radius);
+    } else {
+      // Keep both coasts together on Pacific trips.
+      const scale = Math.min(width / 6.48, height / 4.1) * zoom;
+      projection = d3.geoMercator().rotate([-center[0], 0])
+        .center([0, center[1]])
+        .translate([x, y]).scale(scale).clipExtent([[0, 0], [width, height]]);
+    }
+    // Route previews reuse the same projected geography.
+    const view = [width, height, globe, ...center, zoom].join();
+    if (backgroundView !== view) {
+      drawGeography(base, x, y, radius);
+      backgroundView = view;
+    }
+    ctx.drawImage(background, 0, 0, width, height);
+    const paint = painter(ctx);
+    ctx.save();
+    if (globe) {
+      ctx.beginPath();
+      ctx.arc(x,y,radius,0,Math.PI*2);
+      ctx.clip();
+    }
+    // Labels stay upright on the rotating globe.
+    const facing = p => !globe || d3.geoDistance(center, p) < Math.PI / 2;
+    if (zoom < 2.6 && width > 480 && height > 360) {
+      ctx.textAlign = 'center';
+      ctx.font = 'italic 13px Georgia, serif';
+      ctx.fillStyle = '#416e73bb';
+      for (const [name, lon, lat] of [
+        ['North Atlantic', -38, 23], ['South Atlantic', -18, -22],
+        ['Indian Ocean', 78, -22], ['Pacific Ocean', -137, -12],
+      ]) {
+        if (facing([lon,lat])) ctx.fillText(name, ...projection([lon,lat]));
+      }
+    }
+    const previewing = previewFlights.length > 0;
+    // Paint trips without albums first so shared stops and routes stay in color.
+    ctx.globalAlpha = previewing ? .17 : .7;
+    ctx.setLineDash([4,3]);
+    for (const link of mutedLinks) paint(link, null, '#757979', 1.25);
+    ctx.setLineDash([]);
+    for (const route of mutedRoutes) paint(route, null, '#757979', 1.15);
+    ctx.fillStyle = '#717676';
+    for (const point of mutedPlaces) {
+      if (!facing(point)) continue;
+      ctx.beginPath();
+      ctx.arc(...projection(point), 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([4,3]);
+    for (const link of links) {
+      paint(link, null, previewing ? '#85431e35' : '#85431ecc', focused ? 2 : 1.45);
+    }
+    ctx.setLineDash([]);
+    ctx.globalAlpha = previewing ? .23 : 1;
+    for (const route of routes) {
+      paint(route,null, focused ? '#124c46df' : '#15584f9c', focused ? 1.9 : 1.25);
+    }
+    ctx.fillStyle = '#15584f';
+    for (const point of new Set(routes.flatMap(r=>r.coordinates))) {
+      if (!facing(point)) continue;
+      ctx.beginPath();
+      ctx.arc(...projection(point), focused ? 3.5 : 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = previewing ? .37 : 1;
+    visible = [];
+    for (const p of places) {
+      if (!facing(p.point)) continue;
+      const [u,v] = projection(p.point);
+      if (u < 0 || v < 0 || u > width || v > height) continue;
+      visible.push({u, v, place: p});
+      ctx.beginPath();
+      ctx.arc(u, v, focused ? 5 : 3.65, 0, Math.PI * 2);
+      ctx.fillStyle = '#cf592b';
+      ctx.fill();
+      ctx.strokeStyle = '#fffcef';
+      ctx.lineWidth = 1.35;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (previewing) {
+      for (const route of previewFlights) paint(route, null, '#fffdf5', 5);
+      for (const route of previewFlights) paint(route, null, '#bc4219', 2.8);
+      for (const point of new Set(previewFlights.flatMap(r=>r.coordinates))) {
+        if (!facing(point)) continue;
+        ctx.beginPath();
+        ctx.arc(...projection(point), 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#bc4219';
+        ctx.fill();
+        ctx.strokeStyle = '#fffdf5';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    // Draw labels outside the globe clip so names at the rim stay readable.
+    ctx.save();
+    const labels = focused ? drawPlaceNames() : [];
+    drawPlanes(previewing ? previewFlights : routes.concat(mutedRoutes), facing, previewing, labels);
+    ctx.restore();
+  }
+
+  function reset() {
+    center = focused ? focused.center : defaultCenter;
+    zoom = 1;
+    if (focused) {
+      // Fit the same visited stops used for the album's median center.
+      const points = focused.places.map(p => p.point);
+      if (globe) {
+        const extent = Math.max(...points.map(p=>d3.geoDistance(center,p)));
+        zoom = Math.min(14, .87/Math.sin(Math.min(Math.PI/2,extent)));
+      } else {
+        const test = d3.geoMercator().rotate([-center[0],0])
+          .center([0,center[1]]).scale(1).translate([0,0]);
+        const [[x0,y0],[x1,y1]] = d3.geoPath(test).bounds({
+          type:'MultiPoint', coordinates:points
+        });
+        const scale = .38 * Math.min(width/Math.max(-x0,x1), height/Math.max(-y0,y1));
+        zoom = Math.min(28, scale / Math.min(width/6.48,height/4.1));
+      }
+    }
+    tip.hidden = true;
+    schedule();
+  }
+
+  function setZoom(factor) {
+    zoom = clamp(zoom * factor, .7, 350);
+    tip.hidden = true;
+    schedule();
+  }
+  function move(dx,dy) {
+    const deg = 180 / (Math.PI * projection.scale());
+    center = [center[0] - dx*deg, clamp(center[1]+dy*deg*(globe ? 1 : Math.cos(center[1]*Math.PI/180)), -84,84)];
+    tip.hidden = true;
+    schedule();
+  }
+  function hit(event) {
+    let best, distance = event.pointerType === 'touch' ? 19 : 10;
+    for (const p of visible) {
+      const delta = Math.hypot(p.u-event.offsetX, p.v-event.offsetY);
+      if (delta < distance) { best = p; distance = delta; }
+    }
+    return best;
+  }
+  canvas.onpointerdown = e => {
+    if (!projection) return;
+    canvas.setPointerCapture(e.pointerId);
+    drag = {x:e.clientX, y:e.clientY, distance:0};
+  };
+  canvas.onpointermove = e => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag = {x:e.clientX, y:e.clientY, distance:drag.distance+Math.hypot(dx,dy)};
+      move(dx,dy);
+      return;
+    }
+    const p = hit(e);
+    tip.hidden = !p;
+    canvas.style.cursor = p ? 'pointer' : 'grab';
+    if (p) {
+      tip.textContent = p.place.name;
+      tip.style.left = clamp(p.u, tip.offsetWidth/2+5, width-tip.offsetWidth/2-5)+'px';
+      tip.style.top = Math.max(44,p.v-10)+'px';
+    }
+  };
+  canvas.onpointerup = e => {
+    const point = drag && drag.distance < 5 && hit(e);
+    drag = null;
+    if (point) onPlace(point.place.name);
+  };
+  canvas.onlostpointercapture = () => { drag = null; };
+  canvas.onpointerleave = () => { tip.hidden = true; };
+  canvas.onwheel = e => {
+    if (e.ctrlKey) return;
+    e.preventDefault();
+    setZoom(Math.exp(-clamp(e.deltaY,-150,150)*.002));
+  };
+  canvas.onkeydown = e => {
+    const offset = {ArrowLeft:[55,0], ArrowRight:[-55,0], ArrowUp:[0,55], ArrowDown:[0,-55]}[e.key];
+    if (offset && projection) { e.preventDefault(); move(...offset); }
+    if (e.key === '+' || e.key === '=') setZoom(1.5);
+    if (e.key === '-') setZoom(1/1.5);
+    if (e.key === 'Home') reset();
+  };
+  byId('plus').onclick = () => setZoom(1.6);
+  byId('minus').onclick = () => setZoom(1/1.6);
+  byId('reset-map').onclick = reset;
+  byId('flat').onclick = byId('round').onclick = event => {
+    if (event.currentTarget.getAttribute('aria-pressed') === 'true') return;
+    globe = event.currentTarget === byId('round');
+    byId('flat').setAttribute('aria-pressed',!globe);
+    byId('round').setAttribute('aria-pressed',globe);
+    reset();
+  };
+  new ResizeObserver(() => {
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    const ratio = Math.min(devicePixelRatio, 2);
+    canvas.width = width*ratio;
+    canvas.height = height*ratio;
+    ctx.scale(ratio,ratio);
+    background.width = canvas.width;
+    background.height = canvas.height;
+    base.scale(ratio,ratio);
+    backgroundView = null;
+    if (focused) reset();
+    else schedule();
+  }).observe(canvas);
+  function flightCoordinates(trip) {
+    return trip.flights.map(([a,b]) => [airportPoints[a],airportPoints[b]]);
+  }
+  function flightRoutes(segments, seen = new Map(), muted = false) {
+    const flights = [];
+    for (const coordinates of segments) {
+      // Draw shared arcs once, giving the gallery route precedence.
+      const key = [...coordinates].sort().join('|');
+      const existing = seen.get(key);
+      if (existing) {
+        // Gallery flights share airport points. Faded lines have no direction.
+        if (!muted && existing.coordinates[0] === coordinates[1]) {
+          existing.roundTrip = true;
+        }
+        continue;
+      }
+      const route = {
+        type:'LineString', coordinates, muted,
+        interpolate:d3.geoInterpolate(...coordinates)
+      };
+      seen.set(key, route);
+      flights.push(route);
+    }
+    return flights;
+  }
+  function groundRoutes(trips, airports) {
+    return trips.flatMap(t => {
+      const stops = new Map(t.places.map(p => [p.name,p.point]));
+      return t.ground_transportation.map(pair => ({
+        type:'LineString', coordinates:pair.map(name => stops.get(name) ?? airports[name])
+      }));
+    });
+  }
+  function preview(trip) {
+    if (focused) return;
+    previewFlights = trip ? flightRoutes(flightCoordinates(trip)) : [];
+    schedule();
+  }
+  function update(trips, airports, {selected, muted}) {
+    const refit = !center || focused || selected;
+    focused = selected;
+    airportPoints = airports;
+    previewFlights = [];
+    places = Array.from(new Map(trips.flatMap(t=>t.places).map(p=>[p.name,p])).values());
+    const seen = new Map();
+    routes = flightRoutes(trips.flatMap(flightCoordinates), seen);
+    mutedRoutes = flightRoutes(muted?.flights ?? [], seen, true);
+    links = groundRoutes(trips, airports);
+    mutedLinks = (muted?.ground_transportation ?? []).map(coordinates => ({type:'LineString', coordinates}));
+    mutedPlaces = muted?.points ?? [];
+    tip.hidden = true;
+    if (refit) reset();
+    else schedule();
+  }
+  return {update, preview};
+}</script>
+  <script>(() => {
+  const get = id => document.getElementById(id);
+  const results = get('results'), order = get('order'), clearPlace = get('clear-place');
+  const timeline = get('timeline'), deselect = get('deselect');
+  const country = new Intl.DisplayNames(['en'], {type:'region'});
+  const month = new Intl.DateTimeFormat('en', {month:'long'});
+  const date = t => month.format(new Date(t.year,t.month-1,1))+' '+t.year;
+  const {trips, muted, airports, center} = JSON.parse(
+    get('travel-data').textContent
+  );
+  let selected, rows, mapPlace, newest = true;
+
+  function heading(t) {
+    if (t.places.length <= 2) return t.places.map(p => p.name).join(' & ');
+    const countries = [...new Set(t.places.map(p => country.of(p.country)))];
+    if (countries.length === 1) return countries[0];
+    return countries.slice(0,-1).join(', ')+' & '+countries.at(-1);
+  }
+
+  const map = travelMap(center, name => {
+    mapPlace = name;
+    clearPlace.firstElementChild.textContent = name;
+    clearPlace.setAttribute('aria-label','Show all trips, clear '+name);
+    clearPlace.hidden = false;
+    renderTrips();
+    results.querySelector('.trip-row')?.focus({preventScroll:true});
+  });
+
+  function thumbnail(src, alt = '') {
+    const image = new Image();
+    image.alt = alt;
+    image.loading = 'lazy';
+    image.src = '../../data/'+src;
+    return image;
+  }
+  function galleryButton(album, slide) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.onclick = () => galleryViewer.openAlbum(album, button, {slide});
+    return button;
+  }
+  function showOverview() {
+    deselect.hidden = true;
+    map.update(rows, airports, {muted: mapPlace ? null : muted});
+  }
+  function renderTrips() {
+    rows = trips.filter(t => !mapPlace || t.places.some(p => p.name === mapPlace));
+    if (!newest) rows.reverse();
+    selected = null;
+    timeline.replaceChildren();
+    let group, hovered, keyboard;
+    function preview() {
+      map.preview(hovered || keyboard);
+    }
+    for (const t of rows) {
+      if (t.year !== group) {
+        group = t.year;
+        const year = document.createElement('h2');
+        year.textContent = group;
+        timeline.append(year);
+      }
+      const row = get('entry').content.firstElementChild.cloneNode(true);
+      const copy = row.querySelector('.trip-copy');
+      copy.children[0].textContent = date(t);
+      copy.children[1].textContent = t.title;
+      const image = thumbnail(t.thumbnails[0]);
+      image.onerror = () => image.remove();
+      row.querySelector('.log-thumb').append(image);
+      row.onpointerenter = event => {
+        if (event.pointerType === 'touch') return;
+        hovered = t;
+        preview();
+      };
+      row.onpointerleave = () => { hovered = null; preview(); };
+      row.onfocus = () => {
+        if (!row.matches(':focus-visible')) return;
+        keyboard = t;
+        preview();
+      };
+      row.onblur = () => { keyboard = null; preview(); };
+      row.onclick = () => toggleTrip(t,row);
+      timeline.append(row);
+    }
+    results.scrollTop = 0;
+    showOverview();
+  }
+  function clearSelection() {
+    selected.setAttribute('aria-expanded','false');
+    selected.removeAttribute('aria-controls');
+    get('trip').remove();
+    selected = null;
+  }
+  function deselectTrip() {
+    if (!selected) return;
+    selected.focus();
+    clearSelection();
+    showOverview();
+  }
+  function toggleTrip(t,row) {
+    if (row === selected) return deselectTrip();
+    if (selected) clearSelection();
+    selected = row;
+    deselect.hidden = false;
+    row.setAttribute('aria-expanded','true');
+    const panel = document.createElement('div');
+    panel.id = 'trip';
+    row.after(panel);
+    row.setAttribute('aria-controls',panel.id);
+    t.thumbnails.forEach((src, index) => {
+      const button = galleryButton(t.album, index);
+      button.className = 'log-thumb lg-thumb-item';
+      button.append(thumbnail(src, t.title+', '+date(t)+', photograph '+(index+1)));
+      panel.append(button);
+    });
+    const gallery = galleryButton(t.album, 0);
+    gallery.className = 'view-gallery';
+    gallery.append(get('gallery-label').content.cloneNode(true));
+    panel.append(gallery);
+    panel.scrollIntoView({block:'nearest'});
+    map.update([t], airports, {selected:t});
+  }
+  clearPlace.onclick = () => {
+    mapPlace = null;
+    clearPlace.hidden = true;
+    renderTrips();
+    order.focus();
+  };
+  order.onclick = () => {
+    newest = !newest;
+    order.title = newest ? 'Sort oldest first' : 'Sort newest first';
+    order.setAttribute('aria-label',order.title);
+    order.classList.toggle('ascending',!newest);
+    renderTrips();
+  };
+  deselect.onclick = deselectTrip;
+  document.addEventListener('keydown', e => {
+    if (!e.defaultPrevented && e.key === 'Escape' && !galleryViewer.active) deselectTrip();
+  });
+
+  for (const t of trips) t.title = t.title || heading(t);
+  renderTrips();
+  const album = new URLSearchParams(location.search).get('album');
+  if (album) {
+    const index = rows.findIndex(t => t.album === album);
+    // A trip album can exist before the trip is added to the map.
+    if (index !== -1) {
+      toggleTrip(rows[index], timeline.querySelectorAll('.trip-row')[index]);
+    }
+    const trigger = document.querySelector('#trip .view-gallery') || get('journal');
+    galleryViewer.openAlbum(album, trigger, {fromUrl:true});
+  }
+})();</script>
+</body>
+</html>
